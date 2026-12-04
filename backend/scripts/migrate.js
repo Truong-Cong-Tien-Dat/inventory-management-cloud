@@ -56,10 +56,44 @@ try {
     )
   `);
 
+  // Production safety guard (Phase 7): new migrations are only applied to a
+  // production database when ALLOW_PROD_MIGRATE=true is explicitly set, so a
+  // routine Render deploy can never silently alter the production schema.
+  // Legitimate migrations are not blocked — setting the variable authorizes
+  // the run (expected to follow explicit approval + backup + rollback plan).
+  const appliedVersions = new Set(
+    (
+      await client.query('SELECT version FROM schema_migrations')
+    ).rows.map((row) => row.version),
+  );
+  const pending = files.filter((file) => !appliedVersions.has(file));
+  const isProduction = (process.env.NODE_ENV || 'development') === 'production';
+  const guardSkipped =
+    isProduction && pending.length > 0 && process.env.ALLOW_PROD_MIGRATE !== 'true';
+
+  if (guardSkipped) {
+    console.log(
+      `PRODUCTION GUARD: ${pending.length} pending migration(s) skipped ` +
+        '(NODE_ENV=production requires ALLOW_PROD_MIGRATE=true to apply).',
+    );
+    for (const file of pending) {
+      console.log(`PENDING ${file}`);
+    }
+  }
+
   let applied = 0;
   let skipped = 0;
 
-  for (const file of files) {
+  if (guardSkipped) {
+    skipped = files.length - pending.length;
+    for (const file of files) {
+      if (!pending.includes(file)) {
+        console.log(`SKIP   ${file}`);
+      }
+    }
+  }
+
+  for (const file of guardSkipped ? [] : files) {
     const existing = await client.query(
       'SELECT 1 FROM schema_migrations WHERE version = $1',
       [file],

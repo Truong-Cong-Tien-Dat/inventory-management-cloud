@@ -57,7 +57,10 @@ describe('health, routing, CORS, and database error handling', () => {
         throw error;
       },
     };
-    const failingApp = createApp({ pool: failingPool });
+    const failingApp = createApp({
+      pool: failingPool,
+      authOptions: { requireAuth: false },
+    });
 
     const healthResponse = await request(failingApp)
       .get('/api/health')

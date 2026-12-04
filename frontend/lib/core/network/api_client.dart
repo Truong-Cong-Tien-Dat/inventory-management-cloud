@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../config/app_config.dart';
 import 'api_exception.dart';
+import 'http_client_factory.dart';
 
 class ApiEnvelope {
   const ApiEnvelope({required this.data, this.meta});
@@ -18,11 +20,14 @@ class ApiClient {
     http.Client? client,
     this.baseUrl,
     this.timeout = const Duration(seconds: 15),
-  }) : _client = client ?? http.Client();
+    this.onUnauthorized,
+  }) : _client = client ?? createHttpClient();
 
   final http.Client _client;
   final String? baseUrl;
   final Duration timeout;
+  String? csrfToken;
+  void Function()? onUnauthorized;
 
   Future<ApiEnvelope> get(String path, {Map<String, dynamic>? query}) {
     return _send('GET', path, query: query);
@@ -40,45 +45,38 @@ class ApiClient {
     return _send('DELETE', path);
   }
 
-  Future<ApiEnvelope> _send(
-    String method,
+  /// Sends a single binary file as `multipart/form-data`.
+  ///
+  /// Used by the product image endpoints. No admin credential is ever added
+  /// here: Flutter Web must not carry the backend `X-Admin-Key`.
+  Future<ApiEnvelope> putMultipart(
     String path, {
-    Map<String, dynamic>? query,
-    Object? body,
+    required String field,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
   }) async {
-    final uri = baseUrl == null
-        ? AppConfig.endpoint(path, query)
-        : _buildOverrideUri(path, query);
-    final headers = <String, String>{
-      'Accept': 'application/json',
-      if (body != null) 'Content-Type': 'application/json; charset=utf-8',
-    };
+    final uri = _resolveUri(path, null);
+    final mediaType = MediaType.parse(contentType);
+    final request = http.MultipartRequest('PUT', uri)
+      ..headers['Accept'] = 'application/json'
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          field,
+          bytes,
+          filename: filename,
+          contentType: mediaType,
+        ),
+      );
+    final token = csrfToken;
+    if (token != null && token.isNotEmpty) {
+      request.headers['X-CSRF-Token'] = token;
+    }
 
     try {
-      final request = switch (method) {
-        'GET' => _client.get(uri, headers: headers),
-        'POST' => _client.post(uri, headers: headers, body: jsonEncode(body)),
-        'PUT' => _client.put(uri, headers: headers, body: jsonEncode(body)),
-        'DELETE' => _client.delete(uri, headers: headers),
-        _ => throw ArgumentError('Unsupported HTTP method: $method'),
-      };
-      final response = await request.timeout(timeout);
-
-      final decodedBody = _decodeBody(response);
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw ApiException.fromResponse(response.statusCode, decodedBody);
-      }
-
-      if (decodedBody == null) {
-        return const ApiEnvelope(data: null);
-      }
-
-      return ApiEnvelope(
-        data: decodedBody['data'],
-        meta: decodedBody['meta'] is Map
-            ? Map<String, dynamic>.from(decodedBody['meta'] as Map)
-            : null,
-      );
+      final streamed = await _client.send(request).timeout(timeout);
+      final response = await http.Response.fromStream(streamed);
+      return _handleResponse(response);
     } on ApiException {
       rethrow;
     } on TimeoutException {
@@ -90,6 +88,75 @@ class ApiClient {
     } catch (_) {
       throw ApiException.network();
     }
+  }
+
+  Future<ApiEnvelope> _send(
+    String method,
+    String path, {
+    Map<String, dynamic>? query,
+    Object? body,
+  }) async {
+    final uri = _resolveUri(path, query);
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      if (body != null) 'Content-Type': 'application/json; charset=utf-8',
+      if (method != 'GET' && csrfToken != null && csrfToken!.isNotEmpty)
+        'X-CSRF-Token': csrfToken!,
+    };
+
+    try {
+      final request = switch (method) {
+        'GET' => _client.get(uri, headers: headers),
+        'POST' => _client.post(uri, headers: headers, body: jsonEncode(body)),
+        'PUT' => _client.put(uri, headers: headers, body: jsonEncode(body)),
+        'DELETE' => _client.delete(uri, headers: headers),
+        _ => throw ArgumentError('Unsupported HTTP method: $method'),
+      };
+      final response = await request.timeout(timeout);
+      return _handleResponse(response);
+    } on ApiException {
+      rethrow;
+    } on TimeoutException {
+      throw ApiException.timeout();
+    } on http.ClientException {
+      throw ApiException.network();
+    } on FormatException {
+      throw ApiException.invalidResponse();
+    } catch (_) {
+      throw ApiException.network();
+    }
+  }
+
+  ApiEnvelope _handleResponse(http.Response response) {
+    final decodedBody = _decodeBody(response);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final exception = ApiException.fromResponse(
+        response.statusCode,
+        decodedBody,
+      );
+      if (response.statusCode == 401 && exception.code == 'AUTH_REQUIRED') {
+        csrfToken = null;
+        onUnauthorized?.call();
+      }
+      throw exception;
+    }
+
+    if (decodedBody == null) {
+      return const ApiEnvelope(data: null);
+    }
+
+    return ApiEnvelope(
+      data: decodedBody['data'],
+      meta: decodedBody['meta'] is Map
+          ? Map<String, dynamic>.from(decodedBody['meta'] as Map)
+          : null,
+    );
+  }
+
+  Uri _resolveUri(String path, Map<String, dynamic>? query) {
+    return baseUrl == null
+        ? AppConfig.endpoint(path, query)
+        : _buildOverrideUri(path, query);
   }
 
   Map<String, dynamic>? _decodeBody(http.Response response) {

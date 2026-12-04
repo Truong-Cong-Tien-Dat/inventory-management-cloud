@@ -22,9 +22,9 @@ export function buildCorsOptions(config) {
       );
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Accept'],
+    allowedHeaders: ['Content-Type', 'Accept', 'X-CSRF-Token'],
     exposedHeaders: ['Location'],
-    credentials: false,
+    credentials: true,
     maxAge: 86400,
     optionsSuccessStatus: 204,
   };

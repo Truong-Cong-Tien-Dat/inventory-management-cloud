@@ -10,6 +10,8 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       REQUEST_LOGGING: 'false',
+      IMAGE_STORAGE: 'cloudinary',
+      IMAGE_UPLOAD_ENABLED: 'false',
     },
     setupFiles: ['./tests/setup.js'],
   },

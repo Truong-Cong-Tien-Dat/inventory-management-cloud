@@ -233,6 +233,49 @@ describe('product API', () => {
     expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('exposes imageUrl as null by default and returns it once an image exists', async () => {
+    // Additive Phase 7.1 contract: products without an image expose imageUrl: null.
+    const created = await ctx.request
+      .get(`/api/products/${secondProduct.id}`)
+      .expect(200);
+    expect(created.body.data.imageUrl).toBeNull();
+
+    const listed = await ctx.request
+      .get('/api/products')
+      .query({ categoryId: category.id, q: secondProduct.sku })
+      .expect(200);
+    expect(listed.body.data[0].imageUrl).toBeNull();
+
+    // Phase 7.2 adds the upload endpoint; for now simulate a stored image by
+    // writing the metadata directly and verifying the read path serves it.
+    const fakeUrl = `https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_400/v1/inventory/products/p7-${token}.jpg`;
+    await ctx.pool.query(
+      'UPDATE products SET image_url = $1, image_public_id = $2 WHERE id = $3',
+      [fakeUrl, `inventory/products/p7-${token}`, secondProduct.id],
+    );
+
+    const withImage = await ctx.request
+      .get(`/api/products/${secondProduct.id}`)
+      .expect(200);
+    expect(withImage.body.data.imageUrl).toBe(fakeUrl);
+
+    const listedWithImage = await ctx.request
+      .get('/api/products')
+      .query({ categoryId: category.id, q: secondProduct.sku })
+      .expect(200);
+    expect(listedWithImage.body.data[0].imageUrl).toBe(fakeUrl);
+
+    // Clearing the metadata returns the product to the placeholder state.
+    await ctx.pool.query(
+      'UPDATE products SET image_url = NULL, image_public_id = NULL WHERE id = $1',
+      [secondProduct.id],
+    );
+    const cleared = await ctx.request
+      .get(`/api/products/${secondProduct.id}`)
+      .expect(200);
+    expect(cleared.body.data.imageUrl).toBeNull();
+  });
+
   it('searches, filters, sorts, and paginates active products', async () => {
     const page1 = await ctx.request
       .get('/api/products')

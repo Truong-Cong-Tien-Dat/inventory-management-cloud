@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/category_provider.dart';
+import '../../providers/dashboard_provider.dart';
 import '../../providers/global_refresh_controller.dart';
 import '../../providers/health_provider.dart';
 
@@ -164,10 +166,11 @@ class _AppShellState extends State<AppShell> {
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         actions: const [
-          _ConnectionChip(compact: true),
+          _AdminAuthChip(compact: true),
           SizedBox(width: 4),
+          _ConnectionChip(compact: true, iconOnly: true),
           _RefreshButton(),
-          SizedBox(width: 8),
+          SizedBox(width: 4),
         ],
       ),
       drawer: Drawer(
@@ -422,6 +425,8 @@ class _SidebarFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<AuthProvider>().user;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Container(
@@ -431,10 +436,45 @@ class _SidebarFooter extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: AppColors.border),
         ),
-        child: const Column(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            if (user != null) ...[
+              Row(
+                children: [
+                  Icon(
+                    user.isAdmin
+                        ? Icons.admin_panel_settings_outlined
+                        : Icons.badge_outlined,
+                    size: 15,
+                    color: user.isAdmin ? AppColors.primary : AppColors.success,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      user.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                user.isAdmin ? 'Quyền: Admin (Toàn quyền)' : 'Quyền: Nhân viên kho',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: user.isAdmin ? AppColors.primary : AppColors.success,
+                ),
+              ),
+              const Divider(height: 16),
+            ],
+            const Row(
               children: [
                 Icon(Icons.storage_rounded, size: 14, color: AppColors.primary),
                 SizedBox(width: 6),
@@ -448,8 +488,8 @@ class _SidebarFooter extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: 4),
-            Text(
+            const SizedBox(height: 4),
+            const Text(
               'PostgreSQL • REST API',
               style: TextStyle(fontSize: 10, color: AppColors.textMuted),
             ),
@@ -508,6 +548,8 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
+          _AdminAuthChip(compact: compact),
+          const SizedBox(width: 6),
           const _ConnectionChip(),
           const SizedBox(width: 4),
           const _RefreshButton(),
@@ -530,10 +572,120 @@ class _RefreshButton extends StatelessWidget {
   }
 }
 
-class _ConnectionChip extends StatelessWidget {
-  const _ConnectionChip({this.compact = false});
+class _AdminAuthChip extends StatelessWidget {
+  const _AdminAuthChip({this.compact = false});
 
   final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AuthProvider>(
+      builder: (context, auth, _) {
+        final user = auth.user;
+        if (user == null) {
+          return const SizedBox.shrink();
+        }
+
+        final isAdmin = user.isAdmin;
+        final roleColor = isAdmin ? AppColors.primary : AppColors.success;
+        final roleLabel = compact
+            ? (isAdmin ? 'Admin' : 'Nhân viên')
+            : '${user.fullName} • ${isAdmin ? 'Admin' : 'Nhân viên'}';
+
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              key: const Key('shell-user-role-badge'),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 8 : 10,
+                vertical: 5,
+              ),
+              decoration: BoxDecoration(
+                color: roleColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: roleColor.withValues(alpha: 0.28)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isAdmin
+                        ? Icons.admin_panel_settings_outlined
+                        : Icons.badge_outlined,
+                    size: 14,
+                    color: roleColor,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    roleLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: roleColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            Tooltip(
+              message: 'Đăng xuất tài khoản (${user.username})',
+              child: InkWell(
+                key: const Key('shell-logout-button'),
+                borderRadius: BorderRadius.circular(999),
+                onTap: auth.busy
+                    ? null
+                    : () async {
+                        context.read<DashboardProvider>().clear();
+                        await auth.logout();
+                      },
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 8 : 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.danger.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: AppColors.danger.withValues(alpha: 0.28),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.logout_rounded,
+                        size: 14,
+                        color: AppColors.danger,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'Đăng xuất',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ConnectionChip extends StatelessWidget {
+  const _ConnectionChip({this.compact = false, this.iconOnly = false});
+
+  final bool compact;
+  final bool iconOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -581,22 +733,24 @@ class _ConnectionChip extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 7,
-                    height: 7,
+                    width: 8,
+                    height: 8,
                     decoration: BoxDecoration(
                       color: color,
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    compact ? shortLabel : label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: color,
+                  if (!iconOnly) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      compact ? shortLabel : label,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

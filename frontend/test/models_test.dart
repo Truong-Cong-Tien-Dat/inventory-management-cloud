@@ -24,6 +24,8 @@ void main() {
         'isActive': true,
         'createdAt': '2026-11-03T08:00:00.000Z',
         'updatedAt': '2026-11-03T08:00:00.000Z',
+        'imageUrl':
+            'https://res.cloudinary.com/demo/image/upload/v1/products/a.jpg',
       });
 
       expect(product.id, 3);
@@ -38,6 +40,11 @@ void main() {
       expect(product.stockStatus, StockStatus.inStock);
       expect(product.isActive, isTrue);
       expect(product.createdAt.isUtc, isTrue);
+      expect(
+        product.imageUrl,
+        'https://res.cloudinary.com/demo/image/upload/v1/products/a.jpg',
+      );
+      expect(product.hasImage, isTrue);
     });
 
     test('handles a missing description', () {
@@ -59,6 +66,8 @@ void main() {
 
       expect(product.description, isNull);
       expect(product.stockStatus, StockStatus.outOfStock);
+      expect(product.imageUrl, isNull);
+      expect(product.hasImage, isFalse);
     });
   });
 

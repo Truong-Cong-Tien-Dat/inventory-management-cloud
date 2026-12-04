@@ -83,3 +83,139 @@ export function dbUnavailable() {
 export function internalError() {
   return new AppError(500, 'INTERNAL_ERROR', 'An unexpected error occurred');
 }
+
+// --- Phase 7: product image errors ---
+
+export function imageRequired() {
+  return new AppError(400, 'IMAGE_REQUIRED', 'An image file is required', [
+    { field: 'image', message: 'Attach a multipart file in the "image" field' },
+  ]);
+}
+
+export function imageTooLarge(maxBytes) {
+  const megabytes = Math.round((maxBytes / (1024 * 1024)) * 10) / 10;
+  return new AppError(
+    413,
+    'IMAGE_TOO_LARGE',
+    `Image exceeds the maximum allowed size of ${megabytes} MB`,
+    [{ field: 'image', message: `Maximum size is ${megabytes} MB` }],
+  );
+}
+
+export function imageTypeNotAllowed() {
+  return new AppError(
+    415,
+    'IMAGE_TYPE_NOT_ALLOWED',
+    'Only JPEG, PNG, or WebP images are allowed',
+  );
+}
+
+export function imageDimensionsExceeded(maxPixels) {
+  return new AppError(
+    415,
+    'IMAGE_DIMENSIONS_EXCEEDED',
+    `Image dimensions exceed the maximum of ${maxPixels}x${maxPixels} pixels`,
+  );
+}
+
+export function imageProcessingFailed() {
+  return new AppError(
+    502,
+    'IMAGE_PROCESSING_FAILED',
+    'Image storage service failed to process the upload',
+  );
+}
+
+export function imageNotFound() {
+  return new AppError(404, 'IMAGE_NOT_FOUND', 'Product does not have an image');
+}
+
+export function imageUploadDisabled() {
+  return new AppError(
+    503,
+    'IMAGE_UPLOAD_DISABLED',
+    'Image management is disabled on this server',
+  );
+}
+
+export function imageUnauthorized() {
+  return new AppError(
+    403,
+    'IMAGE_UNAUTHORIZED',
+    'A valid X-Admin-Key header is required for image management',
+  );
+}
+
+export function imageRateLimited(limitPerMinute) {
+  return new AppError(
+    429,
+    'IMAGE_RATE_LIMITED',
+    `Too many image requests. Limit is ${limitPerMinute} per minute`,
+  );
+}
+
+export function imageNotConfigured() {
+  return new AppError(
+    503,
+    'IMAGE_NOT_CONFIGURED',
+    'Image storage is not configured on this server',
+  );
+}
+
+export function adminAuthNotConfigured() {
+  return new AppError(
+    503,
+    'ADMIN_AUTH_NOT_CONFIGURED',
+    'Admin authentication is not configured on this server',
+  );
+}
+
+export function adminInvalidCredentials() {
+  return new AppError(
+    401,
+    'ADMIN_INVALID_CREDENTIALS',
+    'Invalid admin password',
+  );
+}
+
+export function adminLoginRateLimited(limitPerMinute) {
+  return new AppError(
+    429,
+    'ADMIN_LOGIN_RATE_LIMITED',
+    `Too many login attempts. Limit is ${limitPerMinute} per minute`,
+  );
+}
+
+export function csrfInvalid() {
+  return new AppError(
+    403,
+    'IMAGE_CSRF_INVALID',
+    'Missing or invalid CSRF token',
+  );
+}
+
+export function authRequired() {
+  return new AppError(401, 'AUTH_REQUIRED', 'Authentication is required');
+}
+
+export function authNotConfigured() {
+  return new AppError(
+    503,
+    'AUTH_NOT_CONFIGURED',
+    'Authentication is not configured on this server',
+  );
+}
+
+export function invalidCredentials() {
+  return new AppError(
+    401,
+    'AUTH_INVALID_CREDENTIALS',
+    'Invalid username or password',
+  );
+}
+
+export function forbidden(
+  message = 'You do not have permission to perform this action',
+) {
+  return new AppError(403, 'FORBIDDEN', message);
+}

@@ -1,6 +1,7 @@
 const PRODUCT_SELECT = `
   SELECT p.id, p.sku, p.name, p.category_id, p.description, p.unit_price,
          p.quantity, p.reorder_level, p.is_active, p.created_at, p.updated_at,
+         p.image_url, p.image_public_id,
          c.name AS category_name
   FROM products p
   JOIN categories c ON c.id = p.category_id
@@ -123,6 +124,104 @@ export async function softDeleteProduct(db, id) {
      SET is_active = FALSE
      WHERE id = $1 AND is_active = TRUE
      RETURNING id, sku`,
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function setImage(db, id, { imageUrl, publicId }) {
+  const { rows } = await db.query(
+    `UPDATE products
+     SET image_url = $1, image_public_id = $2
+     WHERE id = $3 AND is_active = TRUE
+     RETURNING id, image_url, image_public_id`,
+    [imageUrl, publicId, id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function clearImage(db, id) {
+  const { rows } = await db.query(
+    `UPDATE products
+     SET image_url = NULL, image_public_id = NULL
+     WHERE id = $1 AND is_active = TRUE
+     RETURNING id`,
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function saveDatabaseImage(db, id, mime, bytes) {
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const locked = await client.query(
+      'SELECT id, image_public_id FROM products WHERE id = $1 AND is_active = TRUE FOR UPDATE',
+      [id],
+    );
+    if (!locked.rows[0]) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    await client.query(
+      `INSERT INTO product_image_data (product_id, mime_type, image_bytes, file_size_bytes)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (product_id) DO UPDATE SET mime_type = EXCLUDED.mime_type,
+       image_bytes = EXCLUDED.image_bytes, file_size_bytes = EXCLUDED.file_size_bytes,
+       updated_at = NOW()`,
+      [id, mime, bytes, bytes.length],
+    );
+    const updated = await client.query(
+      `UPDATE products SET image_url = $2, image_public_id = NULL
+       WHERE id = $1 RETURNING id`,
+      [id, `/api/products/${id}/image`],
+    );
+    await client.query('COMMIT');
+    return { product: updated.rows[0], oldPublicId: locked.rows[0].image_public_id };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function deleteDatabaseImage(db, id) {
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const locked = await client.query(
+      'SELECT id, image_url, image_public_id FROM products WHERE id = $1 AND is_active = TRUE FOR UPDATE',
+      [id],
+    );
+    if (!locked.rows[0]) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    if (!locked.rows[0].image_url) {
+      await client.query('ROLLBACK');
+      return { noImage: true };
+    }
+    await client.query('DELETE FROM product_image_data WHERE product_id = $1', [id]);
+    await client.query(
+      'UPDATE products SET image_url = NULL, image_public_id = NULL WHERE id = $1',
+      [id],
+    );
+    await client.query('COMMIT');
+    return { oldPublicId: locked.rows[0].image_public_id };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function getDatabaseImage(db, id) {
+  const { rows } = await db.query(
+    `SELECT i.mime_type, i.image_bytes, i.file_size_bytes, i.updated_at
+     FROM product_image_data i JOIN products p ON p.id = i.product_id
+     WHERE i.product_id = $1 AND p.is_active = TRUE`,
     [id],
   );
   return rows[0] ?? null;

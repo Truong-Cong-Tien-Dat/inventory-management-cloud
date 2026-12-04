@@ -46,13 +46,15 @@ try {
       WHERE table_schema = 'public'
         AND table_name = ANY($1::text[])
       ORDER BY table_name
-    `, [['categories', 'products', 'inventory_transactions', 'schema_migrations']]);
+    `, [['categories', 'products', 'inventory_transactions', 'product_image_data', 'users', 'schema_migrations']]);
     const names = rows.map((row) => row.table_name);
     assert.deepEqual(names, [
       'categories',
       'inventory_transactions',
+      'product_image_data',
       'products',
       'schema_migrations',
+      'users',
     ]);
   });
 
@@ -213,6 +215,41 @@ try {
   await run('database health query works', async () => {
     const { rows } = await pool.query('SELECT 1 AS ok');
     assert.equal(rows[0].ok, 1);
+  });
+
+  await run('image migrations are recorded', async () => {
+    const { rows } = await pool.query(
+      `SELECT version FROM schema_migrations
+       WHERE version IN ('002_product_images.sql', '003_product_image_data.sql', '004_product_image_metadata.sql')`,
+    );
+    assert.equal(rows.length, 3);
+  });
+
+  await run('users and roles migration is recorded', async () => {
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM schema_migrations WHERE version = '005_users_and_roles.sql'`,
+    );
+    assert.equal(rowCount, 1);
+  });
+
+  await run('users role constraint exists', async () => {
+    const { rowCount } = await pool.query(`
+      SELECT 1 FROM pg_constraint
+      WHERE conrelid = 'users'::regclass
+        AND conname = 'users_role_valid'
+    `);
+    assert.equal(rowCount, 1);
+  });
+
+  await run('image metadata and byte size are consistent', async () => {
+    const { rows } = await pool.query(`
+      SELECT COUNT(*)::int AS mismatched
+      FROM product_image_data
+      WHERE file_size_bytes <> octet_length(image_bytes)
+         OR mime_type NOT IN ('image/jpeg', 'image/png', 'image/webp')
+         OR created_at IS NULL OR updated_at IS NULL
+    `);
+    assert.equal(rows[0].mismatched, 0);
   });
 } catch (error) {
   console.error(`Verification failed [${error.code || 'ERROR'}]: ${error.message}`);

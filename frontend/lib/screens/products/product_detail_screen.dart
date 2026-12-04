@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/product.dart';
 import '../../models/transaction_type.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/product_detail_provider.dart';
 import '../../widgets/app_snackbar.dart';
@@ -14,6 +15,7 @@ import '../../widgets/error_state.dart';
 import '../../widgets/global_refresh_mixin.dart';
 import '../../widgets/loading_state.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/product_image.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/stock_badge.dart';
 import '../../widgets/stock_movement_dialog.dart';
@@ -47,9 +49,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   }
 
   Future<void> _openEdit(Product product) async {
-    final saved = await showProductFormDialog(context, product: product);
-    if (!mounted || saved != true) return;
-    showAppSnackBar(context, 'Đã cập nhật sản phẩm.', isSuccess: true);
+    final result = await showProductFormDialog(context, product: product);
+    if (!mounted || result?.saved != true) return;
+    showAppSnackBar(
+      context,
+      result!.message(created: false),
+      isSuccess: !result.hasImageFailure,
+      isError: result.hasImageFailure,
+    );
     await context.read<ProductDetailProvider>().refresh();
     if (mounted) context.read<DashboardProvider>().refresh();
   }
@@ -76,6 +83,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ProductDetailProvider>();
+    final isAdmin = context.watch<AuthProvider>().isAdmin;
     final product = provider.product;
     final compact = MediaQuery.sizeOf(context).width < 700;
 
@@ -135,11 +143,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                     icon: const Icon(Icons.arrow_back_rounded, size: 18),
                     label: const Text('Quay lại'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => _openEdit(product),
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: const Text('Chỉnh sửa'),
-                  ),
+                  if (isAdmin)
+                    OutlinedButton.icon(
+                      onPressed: () => _openEdit(product),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Chỉnh sửa'),
+                    ),
                   FilledButton.icon(
                     onPressed: () =>
                         _openStockMovement(product, TransactionType.stockIn),
@@ -163,6 +172,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                 ),
                 const SizedBox(height: 16),
               ],
+              SectionCard(
+                title: 'Ảnh sản phẩm',
+                subtitle: product.hasImage
+                    ? 'Ảnh đại diện của sản phẩm.'
+                    : 'Sản phẩm chưa có ảnh đại diện.',
+                child: Center(
+                  child: ProductImage(
+                    imageUrl: product.imageUrl,
+                    width: compact ? 220 : 300,
+                    height: compact ? 220 : 300,
+                    borderRadius: 14,
+                    targetWidth: 960,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 900;

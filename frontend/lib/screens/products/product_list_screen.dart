@@ -8,6 +8,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/category.dart';
 import '../../models/product.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/product_list_provider.dart';
@@ -100,12 +101,13 @@ class _ProductListScreenState extends State<ProductListScreen>
   }
 
   Future<void> _openForm({Product? product}) async {
-    final saved = await showProductFormDialog(context, product: product);
-    if (!mounted || saved != true) return;
+    final result = await showProductFormDialog(context, product: product);
+    if (!mounted || result?.saved != true) return;
     showAppSnackBar(
       context,
-      product == null ? 'Đã tạo sản phẩm mới.' : 'Đã cập nhật sản phẩm.',
-      isSuccess: true,
+      result!.message(created: product == null),
+      isSuccess: !result.hasImageFailure,
+      isError: result.hasImageFailure,
     );
     await context.read<ProductListProvider>().refresh();
     if (mounted) context.read<DashboardProvider>().refresh();
@@ -154,6 +156,7 @@ class _ProductListScreenState extends State<ProductListScreen>
   Widget build(BuildContext context) {
     final provider = context.watch<ProductListProvider>();
     final categoryProvider = context.watch<CategoryProvider>();
+    final isAdmin = context.watch<AuthProvider>().isAdmin;
     final compact = MediaQuery.sizeOf(context).width < 700;
 
     return SingleChildScrollView(
@@ -166,19 +169,21 @@ class _ProductListScreenState extends State<ProductListScreen>
             children: [
               PageHeader(
                 title: 'Sản phẩm',
-                subtitle:
-                    'Tìm kiếm, lọc và quản lý thông tin sản phẩm trong kho.',
+                subtitle: isAdmin
+                    ? 'Tìm kiếm, lọc và quản lý thông tin sản phẩm trong kho.'
+                    : 'Tra cứu thông tin và tồn kho sản phẩm (chế độ nhân viên kho).',
                 actions: [
                   OutlinedButton.icon(
                     onPressed: provider.loading ? null : provider.refresh,
                     icon: const Icon(Icons.refresh_rounded, size: 18),
                     label: const Text('Làm mới'),
                   ),
-                  FilledButton.icon(
-                    onPressed: () => _openForm(),
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Thêm sản phẩm'),
-                  ),
+                  if (isAdmin)
+                    FilledButton.icon(
+                      onPressed: () => _openForm(),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Thêm sản phẩm'),
+                    ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -206,9 +211,11 @@ class _ProductListScreenState extends State<ProductListScreen>
                 child: _ProductResults(
                   provider: provider,
                   onOpen: (product) => context.go('/products/${product.id}'),
-                  onEdit: (product) => _openForm(product: product),
-                  onDelete: _deleteProduct,
-                  onAdd: () => _openForm(),
+                  onEdit: isAdmin
+                      ? (product) => _openForm(product: product)
+                      : null,
+                  onDelete: isAdmin ? _deleteProduct : null,
+                  onAdd: isAdmin ? () => _openForm() : null,
                 ),
               ),
             ],
@@ -352,16 +359,16 @@ class _ProductResults extends StatelessWidget {
   const _ProductResults({
     required this.provider,
     required this.onOpen,
-    required this.onEdit,
-    required this.onDelete,
-    required this.onAdd,
+    this.onEdit,
+    this.onDelete,
+    this.onAdd,
   });
 
   final ProductListProvider provider;
   final ValueChanged<Product> onOpen;
-  final ValueChanged<Product> onEdit;
-  final ValueChanged<Product> onDelete;
-  final VoidCallback onAdd;
+  final ValueChanged<Product>? onEdit;
+  final ValueChanged<Product>? onDelete;
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -375,8 +382,10 @@ class _ProductResults extends StatelessWidget {
       return EmptyState(
         icon: Icons.inventory_2_outlined,
         title: 'Chưa có sản phẩm phù hợp',
-        message: 'Thử thay đổi từ khóa hoặc bộ lọc, hoặc tạo sản phẩm mới để bắt đầu quản lý kho.',
-        actionLabel: 'Thêm sản phẩm',
+        message: onAdd != null
+            ? 'Thử thay đổi từ khóa hoặc bộ lọc, hoặc tạo sản phẩm mới để bắt đầu quản lý kho.'
+            : 'Thử thay đổi từ khóa hoặc bộ lọc để tìm sản phẩm.',
+        actionLabel: onAdd != null ? 'Thêm sản phẩm' : null,
         onAction: onAdd,
       );
     }
@@ -410,8 +419,12 @@ class _ProductResults extends StatelessWidget {
                     ProductCard(
                       product: provider.products[index],
                       onOpen: () => onOpen(provider.products[index]),
-                      onEdit: () => onEdit(provider.products[index]),
-                      onDelete: () => onDelete(provider.products[index]),
+                      onEdit: onEdit == null
+                          ? null
+                          : () => onEdit!(provider.products[index]),
+                      onDelete: onDelete == null
+                          ? null
+                          : () => onDelete!(provider.products[index]),
                     ),
                     if (index != provider.products.length - 1)
                       const SizedBox(height: 10),

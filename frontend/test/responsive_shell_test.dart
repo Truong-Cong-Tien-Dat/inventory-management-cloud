@@ -3,12 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:inventory_frontend/core/network/api_client.dart';
+import 'package:inventory_frontend/providers/auth_provider.dart';
 import 'package:inventory_frontend/providers/category_provider.dart';
+import 'package:inventory_frontend/providers/dashboard_provider.dart';
 import 'package:inventory_frontend/providers/health_provider.dart';
 import 'package:inventory_frontend/providers/inventory_provider.dart';
 import 'package:inventory_frontend/providers/product_detail_provider.dart';
 import 'package:inventory_frontend/providers/product_list_provider.dart';
 import 'package:inventory_frontend/screens/shell/app_shell.dart';
+import 'package:inventory_frontend/services/auth_service.dart';
 import 'package:inventory_frontend/services/category_service.dart';
 import 'package:inventory_frontend/services/dashboard_service.dart';
 import 'package:inventory_frontend/services/health_service.dart';
@@ -55,6 +58,12 @@ void main() {
           Provider<InventoryService>(create: (_) => InventoryService(client)),
           Provider<DashboardService>(create: (_) => DashboardService(client)),
           Provider<HealthService>(create: (_) => HealthService(client)),
+          ChangeNotifierProvider(
+            create: (_) => AuthProvider(AuthService(client)),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => DashboardProvider(DashboardService(client)),
+          ),
           ChangeNotifierProvider(
             create: (_) => HealthProvider(HealthService(client)),
           ),

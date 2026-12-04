@@ -5,11 +5,13 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/dashboard_summary.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/global_refresh_mixin.dart';
 import '../../widgets/loading_state.dart';
+import '../../widgets/monthly_charts_section.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/stat_card.dart';
@@ -28,18 +30,25 @@ class _DashboardScreenState extends State<DashboardScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<DashboardProvider>().load();
+      if (mounted) {
+        final isAdmin = context.read<AuthProvider>().isAdmin;
+        context.read<DashboardProvider>().load(includeMonthlyStats: isAdmin);
+      }
     });
   }
 
   @override
   Future<void> onGlobalRefresh() {
-    return context.read<DashboardProvider>().refresh();
+    final isAdmin = context.read<AuthProvider>().isAdmin;
+    return context.read<DashboardProvider>().refresh(
+      includeMonthlyStats: isAdmin,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DashboardProvider>();
+    final isAdmin = context.watch<AuthProvider>().isAdmin;
     final summary = provider.summary;
 
     return SingleChildScrollView(
@@ -56,7 +65,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                     'Theo dõi nhanh tình hình tồn kho và hoạt động nhập xuất.',
                 actions: [
                   OutlinedButton.icon(
-                    onPressed: provider.loading ? null : provider.refresh,
+                    onPressed: provider.loading
+                        ? null
+                        : () => provider.refresh(includeMonthlyStats: isAdmin),
                     icon: const Icon(Icons.refresh_rounded, size: 18),
                     label: const Text('Làm mới'),
                   ),
@@ -96,6 +107,19 @@ class _DashboardScreenState extends State<DashboardScreen>
                   const SizedBox(height: 16),
                 ],
                 _StatsGrid(summary: summary),
+                if (isAdmin) ...[
+                  const SizedBox(height: 20),
+                  MonthlyChartsSection(
+                    stats: provider.monthlyStats,
+                    selectedMonths: provider.selectedMonths,
+                    loading: provider.loadingMonthly,
+                    error: provider.monthlyError,
+                    onMonthsChanged: (months) => provider.load(
+                      includeMonthlyStats: true,
+                      months: months,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 SectionCard(
                   title: 'Giao dịch gần đây',

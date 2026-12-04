@@ -85,6 +85,48 @@ void main() {
     );
   });
 
+  test('multipart upload sends the image without any admin credential', () async {
+    http.Request? captured;
+    final client = ApiClient(
+      baseUrl: 'http://test.local',
+      client: MockClient((request) async {
+        captured = request;
+        return http.Response(
+          jsonEncode({
+            'data': {'id': 7},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final envelope = await client.putMultipart(
+      '/api/products/7/image',
+      field: 'image',
+      bytes: [0x89, 0x50, 0x4E, 0x47],
+      filename: 'anh.png',
+      contentType: 'image/png',
+    );
+
+    expect(envelope.data, {'id': 7});
+    expect(captured, isNotNull);
+    expect(captured!.method, 'PUT');
+    expect(captured!.url.path, '/api/products/7/image');
+
+    final headers = {
+      for (final entry in captured!.headers.entries)
+        entry.key.toLowerCase(): entry.value,
+    };
+    expect(headers.containsKey('x-admin-key'), isFalse);
+    expect(headers['content-type'], startsWith('multipart/form-data; boundary='));
+
+    final body = latin1.decode(captured!.bodyBytes);
+    expect(body, contains('name="image"'));
+    expect(body, contains('filename="anh.png"'));
+    expect(body, contains('content-type: image/png'));
+  });
+
   test('rejects malformed JSON responses', () async {
     final client = ApiClient(
       baseUrl: 'http://test.local',

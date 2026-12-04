@@ -4,6 +4,7 @@ import 'package:inventory_frontend/models/product.dart';
 import 'package:inventory_frontend/models/stock_status.dart';
 import 'package:inventory_frontend/widgets/empty_state.dart';
 import 'package:inventory_frontend/widgets/product_card.dart';
+import 'package:inventory_frontend/widgets/product_image.dart';
 import 'package:inventory_frontend/widgets/stock_badge.dart';
 
 void main() {
@@ -72,5 +73,46 @@ void main() {
     expect(find.text('Bàn phím cơ'), findsOneWidget);
     expect(find.text('Còn hàng'), findsOneWidget);
     expect(find.textContaining('1.290.000'), findsOneWidget);
+    expect(find.byKey(ProductImage.placeholderKey), findsOneWidget);
+  });
+
+  testWidgets('ProductCard displays a product image when available', (
+    tester,
+  ) async {
+    const imageUrl =
+        'https://res.cloudinary.com/demo/image/upload/v1/products/a.jpg';
+    final product = Product(
+      id: 2,
+      sku: 'ELEC-002',
+      name: 'Chuột không dây',
+      categoryId: 1,
+      categoryName: 'Thiết bị điện tử',
+      description: null,
+      unitPrice: 350000,
+      quantity: 10,
+      reorderLevel: 3,
+      stockStatus: StockStatus.inStock,
+      isActive: true,
+      createdAt: DateTime(2026, 11, 3),
+      updatedAt: DateTime(2026, 11, 3),
+      imageUrl: imageUrl,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProductCard(
+            product: product,
+            onOpen: () {},
+            onEdit: () {},
+            onDelete: () {},
+          ),
+        ),
+      ),
+    );
+
+    final image = tester.widget<ProductImage>(find.byType(ProductImage));
+    expect(image.imageUrl, imageUrl);
+    expect(find.byKey(ProductImage.placeholderKey), findsNothing);
   });
 }

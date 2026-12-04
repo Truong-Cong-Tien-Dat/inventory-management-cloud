@@ -1,0 +1,17 @@
+{
+  "provenance": "Original AI-generated product illustrations created for this project on 2026-11-29. No third-party product photographs were used. These are generic illustrations, not official photos of the named brands or models.",
+  "images": [
+    { "sku": "ELEC-001", "file": "ELEC-001.jpg", "description": "Generic compact mechanical keyboard" },
+    { "sku": "ELEC-002", "file": "ELEC-002.jpg", "description": "Generic wireless mouse" },
+    { "sku": "ELEC-003", "file": "ELEC-003.jpg", "description": "Generic 24-inch monitor" },
+    { "sku": "ELEC-004", "file": "ELEC-004.jpg", "description": "Generic wireless headphones" },
+    { "sku": "OFF-001", "file": "OFF-001.jpg", "description": "Generic A4 paper ream" },
+    { "sku": "OFF-002", "file": "OFF-002.jpg", "description": "Generic blue ballpoint pens" },
+    { "sku": "FURN-001", "file": "FURN-001.jpg", "description": "Generic mesh office chair" },
+    { "sku": "FURN-002", "file": "FURN-002.jpg", "description": "Generic wooden office desk" },
+    { "sku": "ACC-001", "file": "ACC-001.jpg", "description": "Generic laptop backpack" },
+    { "sku": "ACC-002", "file": "ACC-002.jpg", "description": "Generic laptop cooling pad" },
+    { "sku": "STOR-001", "file": "STOR-001.jpg", "description": "Generic five-tier steel shelf" },
+    { "sku": "STOR-002", "file": "STOR-002.jpg", "description": "Generic A4 document storage box" }
+  ]
+}

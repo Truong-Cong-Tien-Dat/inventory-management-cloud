@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../models/paginated_result.dart';
@@ -56,6 +58,32 @@ class ProductService {
 
   Future<void> delete(int id) async {
     await _client.delete('/api/products/$id');
+  }
+
+  /// Uploads (or replaces) the product image.
+  ///
+  /// The backend requires `X-Admin-Key` when configured; Flutter Web never
+  /// sends it, so production environments keep mutations disabled and answer
+  /// with 403. Callers must check the backend capability flag first.
+  Future<Product> uploadImage(
+    int id, {
+    required Uint8List bytes,
+    required String filename,
+    required String contentType,
+  }) async {
+    final envelope = await _client.putMultipart(
+      '/api/products/$id/image',
+      field: 'image',
+      bytes: bytes,
+      filename: filename,
+      contentType: contentType,
+    );
+    return Product.fromJson(_asMap(envelope.data));
+  }
+
+  Future<Product> removeImage(int id) async {
+    final envelope = await _client.delete('/api/products/$id/image');
+    return Product.fromJson(_asMap(envelope.data));
   }
 
   Map<String, dynamic> _asMap(dynamic value) {

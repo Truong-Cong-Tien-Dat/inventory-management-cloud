@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'core/network/api_client.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'providers/auth_provider.dart';
 import 'providers/category_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/global_refresh_controller.dart';
@@ -13,6 +14,7 @@ import 'providers/health_provider.dart';
 import 'providers/inventory_provider.dart';
 import 'providers/product_detail_provider.dart';
 import 'providers/product_list_provider.dart';
+import 'services/auth_service.dart';
 import 'services/category_service.dart';
 import 'services/dashboard_service.dart';
 import 'services/health_service.dart';
@@ -28,6 +30,9 @@ class InventoryApp extends StatefulWidget {
 
 class _InventoryAppState extends State<InventoryApp> {
   late final ApiClient _apiClient;
+  late final AuthService _authService;
+  late final AuthProvider _authProvider;
+  late final DashboardProvider _dashboardProvider;
   late final ProductService _productService;
   late final CategoryService _categoryService;
   late final InventoryService _inventoryService;
@@ -39,17 +44,29 @@ class _InventoryAppState extends State<InventoryApp> {
   void initState() {
     super.initState();
     _apiClient = ApiClient();
+    _authService = AuthService(_apiClient);
+    _authProvider = AuthProvider(_authService);
     _productService = ProductService(_apiClient);
     _categoryService = CategoryService(_apiClient);
     _inventoryService = InventoryService(_apiClient);
     _dashboardService = DashboardService(_apiClient);
+    _dashboardProvider = DashboardProvider(_dashboardService);
     _healthService = HealthService(_apiClient);
-    _router = buildAppRouter();
+
+    _apiClient.onUnauthorized = () {
+      _dashboardProvider.clear();
+      _authProvider.handleUnauthorized();
+    };
+
+    _router = buildAppRouter(_authProvider);
+    _authProvider.checkSession();
   }
 
   @override
   void dispose() {
     _router.dispose();
+    _authProvider.dispose();
+    _dashboardProvider.dispose();
     _apiClient.close();
     super.dispose();
   }
@@ -59,13 +76,15 @@ class _InventoryAppState extends State<InventoryApp> {
     return MultiProvider(
       providers: [
         Provider<ApiClient>.value(value: _apiClient),
+        Provider<AuthService>.value(value: _authService),
         Provider<ProductService>.value(value: _productService),
         Provider<CategoryService>.value(value: _categoryService),
         Provider<InventoryService>.value(value: _inventoryService),
         Provider<DashboardService>.value(value: _dashboardService),
         Provider<HealthService>.value(value: _healthService),
-        ChangeNotifierProvider(
-          create: (_) => DashboardProvider(_dashboardService),
+        ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
+        ChangeNotifierProvider<DashboardProvider>.value(
+          value: _dashboardProvider,
         ),
         ChangeNotifierProvider(
           create: (_) => CategoryProvider(_categoryService),

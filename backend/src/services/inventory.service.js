@@ -44,6 +44,7 @@ export async function createStockTransaction(pool, input) {
         ...transaction,
         product_sku: product.sku,
         product_name: product.name,
+        performed_by_name: input.performedBy ?? null,
       }),
       product: toProductSummary(updated),
     };

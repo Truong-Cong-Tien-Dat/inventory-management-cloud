@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
 import '../../models/category.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/category_provider.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/empty_state.dart';
@@ -51,6 +52,7 @@ class _CategoriesScreenState extends State<CategoriesScreen>
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CategoryProvider>();
+    final isAdmin = context.watch<AuthProvider>().isAdmin;
     final compact = MediaQuery.sizeOf(context).width < 700;
 
     return SingleChildScrollView(
@@ -63,7 +65,9 @@ class _CategoriesScreenState extends State<CategoriesScreen>
             children: [
               PageHeader(
                 title: 'Danh mục',
-                subtitle: 'Quản lý nhóm sản phẩm và xem số lượng sản phẩm đang hoạt động.',
+                subtitle: isAdmin
+                    ? 'Quản lý nhóm sản phẩm và xem số lượng sản phẩm đang hoạt động.'
+                    : 'Xem danh sách nhóm sản phẩm đang hoạt động.',
                 actions: [
                   OutlinedButton.icon(
                     onPressed: provider.loading
@@ -72,11 +76,12 @@ class _CategoriesScreenState extends State<CategoriesScreen>
                     icon: const Icon(Icons.refresh_rounded, size: 18),
                     label: const Text('Làm mới'),
                   ),
-                  FilledButton.icon(
-                    onPressed: _addCategory,
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Thêm danh mục'),
-                  ),
+                  if (isAdmin)
+                    FilledButton.icon(
+                      onPressed: _addCategory,
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Thêm danh mục'),
+                    ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -96,10 +101,11 @@ class _CategoriesScreenState extends State<CategoriesScreen>
                   child: EmptyState(
                     icon: Icons.category_outlined,
                     title: 'Chưa có danh mục',
-                    message:
-                        'Tạo danh mục đầu tiên để nhóm các sản phẩm trong kho.',
-                    actionLabel: 'Thêm danh mục',
-                    onAction: _addCategory,
+                    message: isAdmin
+                        ? 'Tạo danh mục đầu tiên để nhóm các sản phẩm trong kho.'
+                        : 'Hiện chưa có danh mục nào trong hệ thống.',
+                    actionLabel: isAdmin ? 'Thêm danh mục' : null,
+                    onAction: isAdmin ? _addCategory : null,
                   ),
                 )
               else ...[

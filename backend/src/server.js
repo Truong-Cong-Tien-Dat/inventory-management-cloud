@@ -60,9 +60,10 @@ async function start() {
   }
 
   const app = createApp({ pool });
-  server = app.listen(env.port, '0.0.0.0', () => {
+  const host = env.isProduction ? '0.0.0.0' : (process.env.HOST || '127.0.0.1');
+  server = app.listen(env.port, host, () => {
     console.log(
-      `[server] API listening on 0.0.0.0:${env.port} (${env.nodeEnv})`,
+      `[server] API listening on ${host}:${env.port} (${env.nodeEnv})`,
     );
   });
 

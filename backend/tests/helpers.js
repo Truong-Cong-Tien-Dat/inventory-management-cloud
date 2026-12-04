@@ -11,9 +11,12 @@ export function uniqueToken(prefix = 'T') {
   return `${prefix}-${stamp}-${counter}-${random}`.slice(0, 40);
 }
 
-export function createTestContext() {
+export function createTestContext({
+  imageOptions,
+  authOptions = { requireAuth: false },
+} = {}) {
   const pool = createPool({ max: 10 });
-  const app = createApp({ pool });
+  const app = createApp({ pool, imageOptions, authOptions });
   return { pool, app, request: supertest(app) };
 }
 

@@ -597,3 +597,20 @@ npm run db:test-ops
   than a local database would be.
 - Phase 3 does not include Flutter Web or Render Web Service deployment; those are later
   phases.
+# Authentication, 2-Role RBAC & Monthly Analytics (current contract)
+
+- `POST /api/auth/login`: verifies `{ username, password }` against `users` (`scrypt` hash), rate-limited per IP, issues an `HttpOnly; SameSite=Strict` (`Secure` on HTTPS) signed cookie (`inv_session`), and returns `{ data: { authenticated: true, user: { id, username, fullName, role }, expiresAt, csrfToken } }`.
+- `GET /api/auth/me` (`Cache-Control: no-store`): returns current authenticated user, `csrfToken`, and `imageUpload` capability state.
+- `POST /api/auth/logout`: requires `X-CSRF-Token` when authenticated and clears `inv_session`.
+- Role enforcement (`401 AUTH_REQUIRED` when unauthenticated, `403 FORBIDDEN` when unauthorized):
+  - `admin` and `staff`: `GET /api/dashboard/summary`, `GET /api/categories`, `GET /api/products*`, `GET /api/inventory/transactions`, `POST /api/inventory/transactions`.
+  - `admin` only: `GET /api/dashboard/monthly-stats` (monthly IN/OUT order counts and estimated sales value), `POST /api/categories`, `POST/PUT/DELETE /api/products`, `PUT/DELETE /api/products/:id/image`.
+- `GET /api/health` remains public for platform health checks.
+- All mutating requests using cookie sessions require a matching `X-CSRF-Token` header.
+
+# PostgreSQL product images & minimal admin auth (current Phase 7 contract)
+
+`IMAGE_STORAGE=database` is the default. `PUT /api/products/:id/image` accepts multipart field `image` (JPEG, PNG or WebP; ≤5 MB and ≤4000 pixels per side), optimizes it to WebP and replaces the single existing image. `DELETE /api/products/:id/image` removes it. Both return `{ "data": product }`. `GET /api/products/:id/image` serves the bytes for an active product, returning 404 when absent. It includes `Content-Type`, `Content-Length`, `ETag` and cache headers. Product JSON includes only a small versioned URL such as `"/api/products/4/image?v=..."`; list responses never contain binary data. The earlier `/image/file` GET remains an alias for old URLs.
+
+For production image mutations, `GET /api/capabilities` (`Cache-Control: no-store`) reports `imageUpload.{enabled, available, authRequired, authenticated, storage}` (plus an in-memory `csrfToken` when authenticated). `POST /api/admin/login` validates `{ password }` against `IMAGE_ADMIN_PASSWORD_HASH` (rate-limited per IP), sets an `HttpOnly; SameSite=Strict` (`Secure` on HTTPS) signed session cookie, and returns `csrfToken`. `PUT/DELETE /api/products/:id/image` and `POST /api/admin/logout` require `X-CSRF-Token` when authenticated via session cookie. See [PostgreSQL image storage](POSTGRESQL_IMAGE_STORAGE.md) for migrations, seeding and security. Cloudinary is optional.
+

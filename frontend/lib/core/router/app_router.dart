@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../../providers/auth_provider.dart';
+import '../../screens/auth/login_screen.dart';
 import '../../screens/categories/categories_screen.dart';
 import '../../screens/dashboard/dashboard_screen.dart';
 import '../../screens/inventory/inventory_screen.dart';
@@ -8,10 +10,29 @@ import '../../screens/products/product_detail_screen.dart';
 import '../../screens/products/product_list_screen.dart';
 import '../../screens/shell/app_shell.dart';
 
-GoRouter buildAppRouter() {
+GoRouter buildAppRouter(AuthProvider authProvider) {
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: '/login',
+    refreshListenable: authProvider,
+    redirect: (context, state) {
+      final onLogin = state.uri.path == '/login';
+      if (authProvider.initializing) {
+        return onLogin ? null : '/login';
+      }
+      if (!authProvider.authenticated) {
+        return onLogin ? null : '/login';
+      }
+      if (onLogin) {
+        return '/';
+      }
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: '/login',
+        name: 'login',
+        builder: (context, state) => const LoginScreen(),
+      ),
       ShellRoute(
         builder: (context, state, child) {
           return AppShell(location: state.uri.path, child: child);

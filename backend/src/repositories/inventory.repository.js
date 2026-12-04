@@ -22,14 +22,15 @@ export async function updateProductQuantity(client, productId, delta) {
 
 export async function insertTransaction(client, transaction) {
   const { rows } = await client.query(
-    `INSERT INTO inventory_transactions (product_id, type, quantity, note)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, product_id, type, quantity, note, created_at`,
+    `INSERT INTO inventory_transactions (product_id, type, quantity, note, created_by_user_id)
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING id, product_id, type, quantity, note, created_by_user_id, created_at`,
     [
       transaction.productId,
       transaction.type,
       transaction.quantity,
       transaction.note,
+      transaction.createdByUserId ?? null,
     ],
   );
   return rows[0];
@@ -75,9 +76,11 @@ export async function listTransactions(
   const offsetIndex = values.length + 2;
   const dataResult = await db.query(
     `SELECT t.id, t.product_id, t.type, t.quantity, t.note, t.created_at,
-            p.sku AS product_sku, p.name AS product_name
+            p.sku AS product_sku, p.name AS product_name,
+            u.full_name AS performed_by_name
      FROM inventory_transactions t
      JOIN products p ON p.id = t.product_id
+     LEFT JOIN users u ON u.id = t.created_by_user_id
      ${where}
      ORDER BY t.created_at DESC, t.id DESC
      LIMIT $${limitIndex} OFFSET $${offsetIndex}`,

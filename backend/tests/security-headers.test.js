@@ -52,7 +52,7 @@ describe('security headers (Content-Security-Policy)', () => {
     expect(scriptSrc).toContain('https://www.gstatic.com');
   });
 
-  it('connect-src and font-src allow only the required gstatic origins', async () => {
+  it('connect-src and font-src allow only the required origins', async () => {
     const response = await ctx.request.get('/api/health').expect(200);
     const csp = response.headers['content-security-policy'];
 
@@ -60,6 +60,9 @@ describe('security headers (Content-Security-Policy)', () => {
       'connect-src': [
         'https://www.gstatic.com',
         'https://fonts.gstatic.com',
+        // CanvasKit fetches network images through XHR, so product images
+        // need connect-src as well as img-src.
+        'https://res.cloudinary.com',
       ],
       'font-src': ['https://fonts.gstatic.com'],
     };
@@ -75,6 +78,27 @@ describe('security headers (Content-Security-Policy)', () => {
         true,
       );
     }
+  });
+
+  it('img-src allows Cloudinary product images but no other external hosts', async () => {
+    const response = await ctx.request.get('/api/health').expect(200);
+    const imgSrc = directiveOf(
+      response.headers['content-security-policy'],
+      'img-src',
+    );
+
+    expect(imgSrc).toBeTruthy();
+    expect(imgSrc).toContain("'self'");
+    expect(imgSrc).toContain('data:');
+    expect(imgSrc).toContain('blob:');
+
+    const external = imgSrc
+      .split(' ')
+      .slice(1)
+      .filter((token) => token.startsWith('http'));
+    expect(external, 'img-src external origins').toEqual([
+      'https://res.cloudinary.com',
+    ]);
   });
 
   it('keeps the hardening directives for framing, objects, and forms', async () => {

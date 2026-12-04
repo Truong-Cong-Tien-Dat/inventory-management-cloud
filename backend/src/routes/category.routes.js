@@ -9,9 +9,18 @@ import { createCategorySchema } from '../validators/category.schema.js';
 
 const router = Router();
 
-router.get('/categories', asyncHandler(listCategories));
+const requireAuth = (req, res, next) =>
+  req.app.locals.auth.requireAuth(req, res, next);
+const requireAdmin = (req, res, next) =>
+  req.app.locals.auth.requireRole('admin')(req, res, next);
+const requireAnyRole = (req, res, next) =>
+  req.app.locals.auth.requireRole('admin', 'staff')(req, res, next);
+
+router.get('/categories', requireAuth, requireAnyRole, asyncHandler(listCategories));
 router.post(
   '/categories',
+  requireAuth,
+  requireAdmin,
   validate(createCategorySchema),
   asyncHandler(createCategory),
 );

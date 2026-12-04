@@ -15,18 +15,24 @@
     "smoke": "node scripts/smoke-test.mjs",
     "db:migrate": "node scripts/migrate.js",
     "db:seed": "node scripts/seed.js",
+    "db:seed-images": "node scripts/seed-product-images.mjs",
+    "db:seed-users": "node scripts/seed-users.mjs",
     "db:verify": "node scripts/verify-db.js",
     "db:test-ops": "node scripts/db-operations-test.js",
-    "db:setup": "npm run db:migrate && npm run db:seed"
+    "db:setup": "npm run db:migrate && npm run db:seed",
+    "admin:hash-password": "node scripts/hash-admin-password.mjs"
   },
   "dependencies": {
+    "cloudinary": "^2.11.0",
     "compression": "^1.8.2",
     "cors": "^2.8.6",
     "dotenv": "^18.0.9",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
     "morgan": "^1.12.1",
+    "multer": "^2.5.0",
     "pg": "^8.23.1",
+    "sharp": "^0.35.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

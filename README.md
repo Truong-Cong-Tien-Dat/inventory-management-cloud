@@ -100,15 +100,21 @@ Mở `backend/.env` (file này **không** có sẵn sau khi clone vì chứa th�
 | `DATABASE_SSL` | `disable` | PostgreSQL local không cần TLS. Chỉ dùng `require` khi trỏ tới Render bằng External URL; giá trị hợp lệ: `disable`, `require`, `no-verify` |
 | `NODE_ENV` | `development` | Cho phép CORS từ mọi `localhost:*` |
 | `PORT` | `3000` | Cổng API |
+| `HOST` | `127.0.0.1` | Chỉ mở backend cho máy local trong development |
+| `AUTH_SESSION_SECRET` | `chuoi_ngau_nhien_>=32_ky_tu` | Secret ký cookie phiên đăng nhập (`openssl rand -hex 32`); bắt buộc trên production |
+| `IMAGE_STORAGE` | `database` | Lưu ảnh dạng BYTEA trong PostgreSQL |
+| `IMAGE_UPLOAD_ENABLED` | `true` | Công tắc bật thêm/thay/xóa ảnh (chỉ tài khoản `admin` được phép) |
 
 > 🔐 File `.env` đã nằm trong `.gitignore` — không bao giờ commit hay chia sẻ nội dung thật.
 
 ### Bước 3 — Chạy migration + seed (vẫn ở terminal 1, thư mục `backend`)
 
 ```bash
-npm run db:migrate    # tạo 4 bảng: categories, products, inventory_transactions, schema_migrations
+npm run db:migrate    # tạo/cập nhật schema gồm bảng ảnh BYTEA và bảng users (admin/staff)
 npm run db:seed       # chèn dữ liệu mẫu (an toàn: ON CONFLICT DO NOTHING, không xoá dữ liệu cũ)
-npm run db:verify     # kiểm tra 15/15 cấu trúc database
+npm run db:seed-images # nạp ảnh mẫu theo SKU, bỏ qua sản phẩm đã có ảnh
+SEED_ADMIN_PASSWORD=MatKhauAdminDev SEED_STAFF_PASSWORD=MatKhauStaffDev npm run db:seed-users
+npm run db:verify     # kiểm tra cấu trúc database, bảng ảnh và bảng users
 ```
 
 - Các script đọc `DATABASE_URL` từ `backend/.env`, chạy được từ thư mục `backend/` (hoặc gốc repo).
@@ -149,13 +155,13 @@ Mở **http://localhost:8080** — ứng dụng gọi API qua `--dart-define` ph
 
 ```bash
 # --- Backend (terminal 1, đang ở inventory-management-cloud/backend) ---
-npm test                 # 37 test unit/integration (vitest) — tự tạo & dọn dữ liệu test
+npm test                 # test unit/integration (vitest) — tự tạo & dọn dữ liệu test
 npm run smoke            # 10 bước e2e: thêm/tìm/nhập/xuất kho/xoá mềm — tự tạo & tự dọn record
-npm run db:verify        # 15/15 cấu trúc database
+npm run db:verify        # kiểm tra cấu trúc database
 
 # --- Frontend (terminal 2, đang ở inventory-management-cloud/frontend) ---
 flutter analyze          # phân tích tĩnh (0 issue)
-flutter test             # 27 test unit/widget (dùng MockClient, không cần mạng, không cần backend)
+flutter test             # test unit/widget (dùng MockClient, không cần mạng, không cần backend)
 flutter test tool/api_smoke_test.dart     # 7 test API thật — CẦN backend đang chạy ở :3000
 flutter test tool/crud_smoke_test.dart    # 2 test CRUD + tồn kho dữ liệu thật — CẦN backend, tự dọn
 ```
@@ -202,6 +208,14 @@ Triển khai Render đầy đủ (Docker, biến môi trường, kiểm chứng)
 
 ## 9. Ghi chú
 
-- **Bảo mật:** không có xác thực/phân quyền (ngoài phạm vi đồ án); không commit secrets; frontend không bao giờ kết nối thẳng PostgreSQL — mọi dữ liệu đi qua REST API.
+### Ảnh sản phẩm trong PostgreSQL
+
+PostgreSQL là nơi lưu ảnh chính; Cloudinary không cần thiết. Xem [hướng dẫn đầy đủ](docs/POSTGRESQL_IMAGE_STORAGE.md). Trên nhánh chưa merge, clone repository rồi `git checkout feature/product-images`. Cài Node.js 20+, Flutter và PostgreSQL local (có thể chạy PostgreSQL 16 bằng Docker, ánh xạ cổng host 5433). Trong `backend/`, chạy `npm ci`; sao chép `.env.example` thành `.env` và điền **DATABASE_URL của database dev local**, `NODE_ENV=development`, `IMAGE_STORAGE=database`, `IMAGE_UPLOAD_ENABLED=true`. Không commit `.env`.
+
+Sau khi kiểm tra host/database của URL, chạy lần lượt `npm run db:migrate`, `npm run db:seed`, `npm run db:seed-images`, `npm run db:verify`, `npm test`, `npm start`. Script seed ảnh dùng 12 tệp trong `database/seed-assets/products/`, bỏ qua mọi sản phẩm đã có ảnh. Ở `frontend/`, chạy `flutter pub get`, `flutter analyze`, `flutter test`, rồi `flutter run -d web-server --web-port 8080 --dart-define=API_BASE_URL=http://localhost:3000`. Mở web, thử thêm sản phẩm kèm ảnh, thay/xóa ảnh ở màn chỉnh sửa, rồi tải lại trang; ảnh được phục vụ qua `GET /api/products/:id/image`.
+
+Để kiểm thử bản phát hành, chạy `flutter build web --release --no-wasm-dry-run` (same-origin) hoặc thêm `--dart-define=API_BASE_URL=http://localhost:3000` nếu chạy tách cổng local. Khi chuẩn bị Render, build **không** truyền `API_BASE_URL` để dùng same-origin, kiểm tra bundle, backup database, áp dụng migrations/seed production **chỉ sau phê duyệt**, cấu hình `IMAGE_STORAGE=database`, `IMAGE_ADMIN_PASSWORD_HASH` (tạo bằng `npm run admin:hash-password`), `IMAGE_SESSION_SECRET`, rồi mới bật `IMAGE_UPLOAD_ENABLED=true`. `Dockerfile` copy bundle Flutter vào Express; không lưu ảnh lâu dài trên filesystem web service. Không commit/push/deploy tự động.
+
+- **Bảo mật:** upload ảnh không cần đăng nhập chỉ được phép từ loopback trong development khi không cấu hình `IMAGE_ADMIN_PASSWORD_HASH`/`IMAGE_ADMIN_KEY`. Production dùng cookie phiên `HttpOnly; SameSite=Strict; Secure` kèm `X-CSRF-Token` và rate limit đăng nhập (và fail closed nếu thiếu cấu hình); không đặt `IMAGE_ADMIN_KEY` hay mật khẩu trong Flutter Web. Không commit secrets; frontend không bao giờ kết nối thẳng PostgreSQL — mọi dữ liệu đi qua REST API.
 - **Dữ liệu mẫu:** seed gồm 5 danh mục và 12 sản phẩm (có sẵn sản phẩm sắp hết/hết hàng để demo cảnh báo).
 - Toàn bộ lịch sử phát triển theo phase nằm ở `PHASE4_HANDOVER.md`, `PHASE5_HANDOVER.md`, `IMPLEMENTATION_PLAN.md`.

@@ -6,15 +6,57 @@ import 'package:provider/provider.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/image_validation.dart';
 import '../../core/utils/validators.dart';
 import '../../models/category.dart';
+import '../../models/picked_image.dart';
 import '../../models/product.dart';
 import '../../models/product_input.dart';
 import '../../providers/category_provider.dart';
+import '../../providers/health_provider.dart';
+import '../../services/image_picker_service.dart';
 import '../../services/product_service.dart';
+import '../../widgets/product_image_field.dart';
 
-Future<bool?> showProductFormDialog(BuildContext context, {Product? product}) {
-  return showDialog<bool>(
+typedef ProductImagePicker = Future<PickedImage?> Function();
+
+enum ProductImageOutcome { none, uploaded, removed, previewOnly, failed }
+
+/// Outcome of the create/edit dialog. The product may be saved while the image
+/// step is skipped (capability disabled) or fails, so both are reported
+/// separately and honestly to the user.
+class ProductFormResult {
+  const ProductFormResult({
+    required this.saved,
+    this.imageOutcome = ProductImageOutcome.none,
+    this.imageError,
+  });
+
+  final bool saved;
+  final ProductImageOutcome imageOutcome;
+  final String? imageError;
+
+  bool get hasImageFailure => imageOutcome == ProductImageOutcome.failed;
+
+  String message({required bool created}) {
+    final base = created ? 'Đã tạo sản phẩm mới.' : 'Đã cập nhật sản phẩm.';
+    return switch (imageOutcome) {
+      ProductImageOutcome.uploaded => '$base Ảnh sản phẩm đã được tải lên.',
+      ProductImageOutcome.removed => '$base Ảnh sản phẩm đã được xóa.',
+      ProductImageOutcome.previewOnly =>
+        '$base Ảnh chỉ được xem trước và chưa được tải lên vì tính năng quản lý ảnh đang tắt.',
+      ProductImageOutcome.failed =>
+        '$base Tuy nhiên ảnh chưa được cập nhật: ${imageError ?? 'lỗi không xác định'}',
+      ProductImageOutcome.none => base,
+    };
+  }
+}
+
+Future<ProductFormResult?> showProductFormDialog(
+  BuildContext context, {
+  Product? product,
+}) {
+  return showDialog<ProductFormResult>(
     context: context,
     barrierDismissible: false,
     builder: (context) => ProductFormDialog(product: product),
@@ -22,9 +64,12 @@ Future<bool?> showProductFormDialog(BuildContext context, {Product? product}) {
 }
 
 class ProductFormDialog extends StatefulWidget {
-  const ProductFormDialog({super.key, this.product});
+  const ProductFormDialog({super.key, this.product, this.pickImage});
 
   final Product? product;
+
+  /// Injectable picker used by widget tests. Production uses `image_picker`.
+  final ProductImagePicker? pickImage;
 
   @override
   State<ProductFormDialog> createState() => _ProductFormDialogState();
@@ -43,12 +88,20 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   String? _serverError;
   String? _skuError;
   String? _categoryError;
+  PickedImage? _pickedImage;
+  bool _removeExistingImage = false;
+  Product? _savedAfterImageFailure;
+  bool _retryingImage = false;
+  bool _uploadingImage = false;
+  String? _imageError;
+  late final ProductImagePicker _pickImage;
 
-  bool get _isEditing => widget.product != null;
+  bool get _isEditing => widget.product != null || _savedAfterImageFailure != null;
 
   @override
   void initState() {
     super.initState();
+    _pickImage = widget.pickImage ?? ImagePickerService().pick;
     final product = widget.product;
     _skuController = TextEditingController(text: product?.sku ?? '');
     _nameController = TextEditingController(text: product?.name ?? '');
@@ -67,6 +120,11 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
       if (!mounted) return;
       final provider = context.read<CategoryProvider>();
       if (provider.categories.isEmpty) provider.load();
+
+      // Capability detection is read-only and secret-free. Until it answers,
+      // image mutations stay disabled (safe default).
+      final health = context.read<HealthProvider>();
+      if (health.online == null && !health.checking) health.check();
     });
   }
 
@@ -80,11 +138,72 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     super.dispose();
   }
 
+  Future<void> _pickImageFile() async {
+    setState(() => _imageError = null);
+    try {
+      final picked = await _pickImage();
+      if (!mounted || picked == null) return;
+      setState(() {
+        _pickedImage = picked;
+        _removeExistingImage = false;
+      });
+    } on ImageValidationFailure catch (error) {
+      if (!mounted) return;
+      setState(() => _imageError = error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () => _imageError = 'Không thể đọc tệp ảnh đã chọn. Vui lòng thử lại.',
+      );
+    }
+  }
+
+  Future<(ProductImageOutcome, String?)> _applyImageChange(
+    ProductService service,
+    int productId,
+    bool mutationsEnabled,
+  ) async {
+    if (_pickedImage == null && !_removeExistingImage) {
+      return (ProductImageOutcome.none, null);
+    }
+    if (!mutationsEnabled) {
+      return (ProductImageOutcome.previewOnly, null);
+    }
+
+    try {
+      if (_pickedImage != null) {
+        await service.uploadImage(
+          productId,
+          bytes: _pickedImage!.bytes,
+          filename: _pickedImage!.filename,
+          contentType: _pickedImage!.mimeType,
+        );
+        return (ProductImageOutcome.uploaded, null);
+      }
+
+      await service.removeImage(productId);
+      return (ProductImageOutcome.removed, null);
+    } on ApiException catch (error) {
+      if ((error.code == 'IMAGE_UNAUTHORIZED' ||
+              error.code == 'IMAGE_CSRF_INVALID') &&
+          mounted) {
+        await context.read<HealthProvider>().check();
+      }
+      return (ProductImageOutcome.failed, error.userMessage);
+    } catch (_) {
+      return (
+        ProductImageOutcome.failed,
+        'Không thể cập nhật ảnh sản phẩm. Vui lòng thử lại.',
+      );
+    }
+  }
+
   Future<void> _submit() async {
     setState(() {
       _serverError = null;
       _skuError = null;
       _categoryError = null;
+      _imageError = null;
     });
 
     final formValid = _formKey.currentState?.validate() ?? false;
@@ -107,13 +226,38 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
 
     try {
       final service = context.read<ProductService>();
-      if (_isEditing) {
-        await service.update(widget.product!.id, input);
-      } else {
-        await service.create(input);
+      final mutationsEnabled = context.read<HealthProvider>().imageUploadEnabled;
+      final existing = _savedAfterImageFailure ?? widget.product;
+      final saved = existing != null
+          ? await service.update(existing.id, input)
+          : await service.create(input);
+
+      if (mounted && mutationsEnabled && (_pickedImage != null || _removeExistingImage)) {
+        setState(() => _uploadingImage = true);
       }
+      final (imageOutcome, imageError) = await _applyImageChange(
+        service,
+        saved.id,
+        mutationsEnabled,
+      );
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      if (imageOutcome == ProductImageOutcome.failed) {
+        setState(() {
+          _savedAfterImageFailure = saved;
+          _retryingImage = true;
+          _uploadingImage = false;
+          _serverError =
+              'Sản phẩm đã được lưu, nhưng ảnh chưa được lưu: ${imageError ?? 'lỗi không xác định'}. Bấm “Thử lưu ảnh lại” để thử lại mà không tạo sản phẩm mới.';
+        });
+        return;
+      }
+      Navigator.of(context).pop(
+        ProductFormResult(
+          saved: true,
+          imageOutcome: imageOutcome,
+          imageError: imageError,
+        ),
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -133,13 +277,20 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
         () => _serverError = 'Không thể lưu sản phẩm. Vui lòng thử lại.',
       );
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _uploadingImage = false;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final categoryProvider = context.watch<CategoryProvider>();
+    final health = context.watch<HealthProvider>();
+    final mutationsEnabled = health.imageUploadEnabled;
     final categories = categoryProvider.categories;
     final noCategories = !categoryProvider.loading && categories.isEmpty;
     final size = MediaQuery.sizeOf(context);
@@ -243,6 +394,29 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                   ),
                   const SizedBox(height: 14),
                 ],
+                ProductImageField(
+                  mutationsEnabled: mutationsEnabled,
+                  existingImageUrl: widget.product?.imageUrl,
+                  selectedImage: _pickedImage,
+                  removeExisting: _removeExistingImage,
+                  busy: _submitting,
+                  uploading: _uploadingImage,
+                  error: _imageError,
+                  onPick: _pickImageFile,
+                  onClearSelection: () {
+                    setState(() => _pickedImage = null);
+                  },
+                  onRemoveExisting: () {
+                    setState(() {
+                      _removeExistingImage = true;
+                      _pickedImage = null;
+                    });
+                  },
+                  onUndoRemove: () {
+                    setState(() => _removeExistingImage = false);
+                  },
+                ),
+                const Divider(height: 28),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final twoColumns = constraints.maxWidth >= 560;
@@ -387,7 +561,9 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                               ),
                             )
                           : const Icon(Icons.save_outlined, size: 18),
-                      label: Text(_isEditing ? 'Lưu thay đổi' : 'Tạo sản phẩm'),
+                      label: Text(_retryingImage
+                          ? 'Thử lưu ảnh lại'
+                          : _isEditing ? 'Lưu thay đổi' : 'Tạo sản phẩm'),
                     ),
                   ],
                 ),

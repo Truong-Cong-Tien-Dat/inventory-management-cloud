@@ -7,9 +7,16 @@ import cors from 'cors';
 import compression from 'compression';
 import morgan from 'morgan';
 import { buildCorsOptions } from './config/cors.js';
+import { loadAuthConfig } from './config/auth.js';
 import { env } from './config/env.js';
+import { loadImageConfig } from './config/image.js';
+import { createCloudinaryClient } from './config/cloudinary.js';
+import { createAuthMiddleware } from './middleware/auth.js';
+import { createImageMutationGuard } from './middleware/image-guard.js';
+import { createImageUploadMiddleware } from './middleware/image-upload.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { notFound } from './middleware/not-found.js';
+import { createIpRateLimiter } from './utils/rate-limiter.js';
 import apiRouter from './routes/index.js';
 
 function buildCspDirectives() {
@@ -28,9 +35,14 @@ function buildCspDirectives() {
       'https://www.gstatic.com',
     ],
     styleSrc: ["'self'", "'unsafe-inline'"],
-    imgSrc: ["'self'", 'data:', 'blob:'],
+    imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'],
     fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
-    connectSrc: ["'self'", 'https://www.gstatic.com', 'https://fonts.gstatic.com'],
+    connectSrc: [
+      "'self'",
+      'https://www.gstatic.com',
+      'https://fonts.gstatic.com',
+      'https://res.cloudinary.com',
+    ],
     workerSrc: ["'self'", 'blob:'],
     objectSrc: ["'none'"],
     baseUri: ["'self'"],
@@ -39,13 +51,41 @@ function buildCspDirectives() {
   };
 }
 
-export function createApp({ pool }) {
+export function createApp({ pool, imageOptions = {}, authOptions = {} }) {
   if (!pool) {
     throw new Error('createApp requires a PostgreSQL pool');
   }
 
   const app = express();
   app.locals.pool = pool;
+
+  const authConfig = loadAuthConfig(authOptions);
+  app.locals.authConfig = authConfig;
+  app.locals.auth = createAuthMiddleware({ pool, authConfig });
+  app.locals.userLoginRateLimiter = createIpRateLimiter(
+    authConfig.loginRateLimitPerMinute ?? 10,
+  );
+
+  // Phase 7: image management. Defaults come from environment variables
+  // (IMAGE_UPLOAD_ENABLED defaults to false — mutations disabled everywhere
+  // until an administrator opts in). imageOptions.config and imageOptions
+  // .cloudinary exist so tests can inject overrides and a mocked SDK client.
+  const imageConfig = loadImageConfig(imageOptions.config);
+  const cloudinary =
+    imageOptions.cloudinary ?? createCloudinaryClient(imageConfig);
+  if (imageConfig.enabled && imageConfig.storage === 'cloudinary' && !cloudinary) {
+    console.warn(
+      '[image] IMAGE_UPLOAD_ENABLED=true but Cloudinary is not configured;' +
+        ' image mutations will fail until CLOUDINARY_* variables are set.',
+    );
+  }
+  app.locals.imageConfig = imageConfig;
+  app.locals.cloudinary = cloudinary;
+  app.locals.imageMutationGuard = createImageMutationGuard(
+    imageConfig,
+    authConfig,
+  );
+  app.locals.imageUploadMiddleware = createImageUploadMiddleware(imageConfig);
 
   app.disable('x-powered-by');
   app.set('trust proxy', env.trustProxy);
@@ -81,9 +121,7 @@ export function createApp({ pool }) {
     }
 
     const isImmutableAsset = (relativePath) =>
-      relativePath.startsWith('assets/') ||
-      relativePath.startsWith('canvaskit/') ||
-      relativePath.startsWith('fonts/');
+      relativePath.startsWith('canvaskit/');
 
     app.use(
       express.static(env.staticDir, {

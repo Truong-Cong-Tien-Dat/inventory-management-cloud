@@ -16,6 +16,7 @@ class Product {
     required this.isActive,
     required this.createdAt,
     required this.updatedAt,
+    this.imageUrl,
   });
 
   final int id;
@@ -32,6 +33,12 @@ class Product {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Public Cloudinary delivery URL. The internal Cloudinary public id is
+  /// never part of the API contract.
+  final String? imageUrl;
+
+  bool get hasImage => imageUrl != null && imageUrl!.trim().isNotEmpty;
+
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
       id: asInt(json['id']),
@@ -47,6 +54,7 @@ class Product {
       isActive: json['isActive'] as bool? ?? true,
       createdAt: asDateTime(json['createdAt']),
       updatedAt: asDateTime(json['updatedAt']),
+      imageUrl: asNullableString(json['imageUrl']),
     );
   }
 
@@ -64,6 +72,8 @@ class Product {
     bool? isActive,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? imageUrl,
+    bool clearImage = false,
   }) {
     return Product(
       id: id ?? this.id,
@@ -79,6 +89,7 @@ class Product {
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      imageUrl: clearImage ? null : (imageUrl ?? this.imageUrl),
     );
   }
 }

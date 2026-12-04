@@ -4,6 +4,7 @@ import '../core/theme/app_colors.dart';
 import '../core/utils/formatters.dart';
 import '../models/product.dart';
 import '../models/stock_status.dart';
+import 'product_image.dart';
 import 'stock_badge.dart';
 
 class ProductCard extends StatelessWidget {
@@ -11,14 +12,14 @@ class ProductCard extends StatelessWidget {
     super.key,
     required this.product,
     required this.onOpen,
-    required this.onEdit,
-    required this.onDelete,
+    this.onEdit,
+    this.onDelete,
   });
 
   final Product product;
   final VoidCallback onOpen;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -66,59 +67,81 @@ class ProductCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   StockBadge(status: product.stockStatus, compact: true),
-                  PopupMenuButton<String>(
-                    tooltip: 'Thao tác',
-                    icon: const Icon(Icons.more_horiz_rounded, size: 20),
-                    onSelected: (value) {
-                      if (value == 'edit') {
-                        onEdit();
-                      } else if (value == 'delete') {
-                        onDelete();
-                      }
-                    },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(
-                        value: 'edit',
-                        child: Row(
-                          children: [
-                            Icon(Icons.edit_outlined, size: 18),
-                            SizedBox(width: 10),
-                            Text('Chỉnh sửa'),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.delete_outline_rounded,
-                              size: 18,
-                              color: AppColors.danger,
+                  if (onEdit != null || onDelete != null)
+                    PopupMenuButton<String>(
+                      tooltip: 'Thao tác',
+                      icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                      onSelected: (value) {
+                        if (value == 'edit') {
+                          onEdit?.call();
+                        } else if (value == 'delete') {
+                          onDelete?.call();
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        if (onEdit != null)
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(Icons.edit_outlined, size: 18),
+                                SizedBox(width: 10),
+                                Text('Chỉnh sửa'),
+                              ],
                             ),
-                            SizedBox(width: 10),
-                            Text(
-                              'Xóa sản phẩm',
-                              style: TextStyle(color: AppColors.danger),
+                          ),
+                        if (onDelete != null)
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 18,
+                                  color: AppColors.danger,
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Xóa sản phẩm',
+                                  style: TextStyle(color: AppColors.danger),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                          ),
+                      ],
+                    ),
                 ],
               ),
               const SizedBox(height: 10),
-              Text(
-                product.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 3),
-              Text(
-                product.categoryName,
-                style: Theme.of(context).textTheme.bodySmall,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ProductImage(
+                    imageUrl: product.imageUrl,
+                    width: 52,
+                    height: 52,
+                    targetWidth: 120,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          product.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          product.categoryName,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               const Divider(height: 1),

@@ -32,6 +32,9 @@ export function toProduct(row) {
     reorderLevel,
     stockStatus: getStockStatus(quantity, reorderLevel),
     isActive: row.is_active,
+    imageUrl: row.image_url?.startsWith('/api/products/')
+      ? `${row.image_url}?v=${new Date(row.updated_at).getTime()}`
+      : row.image_url ?? null,
     createdAt: toIsoString(row.created_at),
     updatedAt: toIsoString(row.updated_at),
   };
@@ -74,6 +77,7 @@ export function toTransaction(row) {
     type: row.type,
     quantity: Number(row.quantity),
     note: row.note ?? null,
+    performedBy: row.performed_by_name ?? null,
     createdAt: toIsoString(row.created_at),
   };
 }

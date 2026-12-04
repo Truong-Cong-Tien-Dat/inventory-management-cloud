@@ -93,6 +93,38 @@ class ApiException implements Exception {
         'Nguồn truy cập hiện tại chưa được máy chủ cho phép.',
       'DB_UNAVAILABLE' =>
         'Cơ sở dữ liệu tạm thời không khả dụng. Vui lòng thử lại sau.',
+      'IMAGE_REQUIRED' => 'Vui lòng chọn một tệp ảnh để tải lên.',
+      'IMAGE_TOO_LARGE' =>
+        'Ảnh vượt quá 5 MB. Vui lòng chọn ảnh nhỏ hơn.',
+      'IMAGE_TYPE_NOT_ALLOWED' =>
+        'Chỉ hỗ trợ ảnh JPEG, PNG hoặc WebP. Ảnh SVG không được phép.',
+      'IMAGE_DIMENSIONS_EXCEEDED' =>
+        'Kích thước ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn.',
+      'IMAGE_NOT_FOUND' => 'Sản phẩm này chưa có ảnh để xóa.',
+      'IMAGE_PROCESSING_FAILED' =>
+        'Không thể xử lý ảnh lúc này. Vui lòng thử lại sau.',
+      'IMAGE_UPLOAD_DISABLED' =>
+        'Tính năng quản lý ảnh đang tắt. Ảnh chỉ có thể xem trước.',
+      'IMAGE_NOT_CONFIGURED' =>
+        'Máy chủ chưa cấu hình lưu trữ ảnh. Vui lòng liên hệ quản trị viên.',
+      'IMAGE_UNAUTHORIZED' =>
+        'Cần quyền quản trị để thay đổi ảnh sản phẩm.',
+      'IMAGE_RATE_LIMITED' =>
+        'Bạn thao tác quá nhanh. Vui lòng chờ một lát rồi thử lại.',
+      'AUTH_REQUIRED' => 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      'AUTH_NOT_CONFIGURED' =>
+        'Máy chủ chưa cấu hình xác thực đăng nhập.',
+      'AUTH_INVALID_CREDENTIALS' =>
+        'Tên đăng nhập hoặc mật khẩu không đúng.',
+      'FORBIDDEN' =>
+        'Bạn không có quyền thực hiện chức năng này.',
+      'ADMIN_INVALID_CREDENTIALS' => 'Mật khẩu quản trị không đúng.',
+      'ADMIN_LOGIN_RATE_LIMITED' =>
+        'Bạn thử đăng nhập quá nhiều lần. Vui lòng chờ một lát rồi thử lại.',
+      'ADMIN_AUTH_NOT_CONFIGURED' =>
+        'Máy chủ chưa cấu hình xác thực quản trị ảnh.',
+      'IMAGE_CSRF_INVALID' =>
+        'Phiên quản trị không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.',
       'INTERNAL_ERROR' =>
         'Máy chủ gặp lỗi không mong muốn. Vui lòng thử lại sau.',
       _ =>

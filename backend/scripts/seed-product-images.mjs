@@ -9,8 +9,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../'
 const assetsDir = path.join(root, 'database/seed-assets/products');
 const dryRun = process.argv.includes('--dry-run');
 const info = databaseInfo();
-if (process.env.NODE_ENV === 'production' || !['localhost', '127.0.0.1', '::1'].includes(info.host)) {
-  throw new Error('Image seeding is limited to a local non-production database.');
+const isProdOrRemote =
+  process.env.NODE_ENV === 'production' ||
+  !['localhost', '127.0.0.1', '::1'].includes(info.host);
+if (isProdOrRemote && process.env.ALLOW_PROD_SEED !== 'true') {
+  throw new Error(
+    'Image seeding on a production or remote database requires ALLOW_PROD_SEED=true.',
+  );
 }
 
 const manifest = JSON.parse(await readFile(path.join(assetsDir, 'manifest.json'), 'utf8'));

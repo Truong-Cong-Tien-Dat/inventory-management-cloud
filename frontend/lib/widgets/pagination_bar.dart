@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/utils/formatters.dart';
+import '../l10n/app_strings.dart';
 import '../models/pagination_meta.dart';
 
 class PaginationBar extends StatelessWidget {
@@ -19,6 +20,7 @@ class PaginationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (meta.total == 0) return const SizedBox.shrink();
+    final s = AppStrings.of(context);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -29,9 +31,11 @@ class PaginationBar extends StatelessWidget {
         runSpacing: 10,
         children: [
           Text(
-            'Hiển thị ${AppFormatters.number(meta.firstItem)}–'
-            '${AppFormatters.number(meta.lastItem)} trong '
-            '${AppFormatters.number(meta.total)} kết quả',
+            s.paginationSummary(
+              AppFormatters.number(meta.firstItem),
+              AppFormatters.number(meta.lastItem),
+              AppFormatters.number(meta.total),
+            ),
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.textSecondary),
           ),
@@ -39,7 +43,7 @@ class PaginationBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                tooltip: 'Trang trước',
+                tooltip: s.previousPage,
                 onPressed: meta.hasPrev && !loading
                     ? () => onPageChanged(meta.page - 1)
                     : null,
@@ -56,7 +60,7 @@ class PaginationBar extends StatelessWidget {
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Text(
-                  'Trang ${meta.page}/${meta.totalPages == 0 ? 1 : meta.totalPages}',
+                  s.pageLabel(meta.page, meta.totalPages == 0 ? 1 : meta.totalPages),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
@@ -64,7 +68,7 @@ class PaginationBar extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Trang sau',
+                tooltip: s.nextPage,
                 onPressed: meta.hasNext && !loading
                     ? () => onPageChanged(meta.page + 1)
                     : null,

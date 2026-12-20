@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/dashboard_summary.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
@@ -49,6 +50,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget build(BuildContext context) {
     final provider = context.watch<DashboardProvider>();
     final isAdmin = context.watch<AuthProvider>().isAdmin;
+    final s = AppStrings.of(context);
     final summary = provider.summary;
 
     return SingleChildScrollView(
@@ -60,21 +62,20 @@ class _DashboardScreenState extends State<DashboardScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PageHeader(
-                title: 'Tổng quan',
-                subtitle:
-                    'Theo dõi nhanh tình hình tồn kho và hoạt động nhập xuất.',
+                title: s.navDashboard,
+                subtitle: s.dashboardSubtitle,
                 actions: [
                   OutlinedButton.icon(
                     onPressed: provider.loading
                         ? null
                         : () => provider.refresh(includeMonthlyStats: isAdmin),
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('Làm mới'),
+                    label: Text(s.refresh),
                   ),
                   FilledButton.icon(
                     onPressed: () => context.go('/inventory'),
                     icon: const Icon(Icons.swap_vert_rounded, size: 18),
-                    label: const Text('Nhập / xuất kho'),
+                    label: Text(s.dashboardStockAction),
                   ),
                 ],
               ),
@@ -122,20 +123,19 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ],
                 const SizedBox(height: 20),
                 SectionCard(
-                  title: 'Giao dịch gần đây',
-                  subtitle:
-                      'Các thao tác nhập xuất kho mới nhất trong hệ thống.',
+                  title: s.recentTransactions,
+                  subtitle: s.recentTransactionsSub,
                   trailing: TextButton.icon(
                     onPressed: () => context.go('/inventory'),
                     icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                    label: const Text('Xem tất cả'),
+                    label: Text(s.viewAll),
                   ),
                   flush: true,
                   child: summary.recentTransactions.isEmpty
-                      ? const EmptyState(
+                      ? EmptyState(
                           icon: Icons.receipt_long_outlined,
-                          title: 'Chưa có giao dịch kho',
-                          message: 'Các giao dịch nhập kho và xuất kho sẽ xuất hiện tại đây.',
+                          title: s.noTransactionsTitle,
+                          message: s.noTransactionsMessage,
                         )
                       : TransactionTable(
                           transactions: summary.recentTransactions,
@@ -157,6 +157,7 @@ class _StatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -172,43 +173,43 @@ class _StatsGrid extends StatelessWidget {
 
         final cards = [
           StatCard(
-            label: 'Sản phẩm đang hoạt động',
+            label: s.statActiveProducts,
             value: AppFormatters.number(summary.totalActiveProducts),
             icon: Icons.inventory_2_outlined,
             color: AppColors.primary,
-            subtitle: 'Sản phẩm có thể giao dịch',
+            subtitle: s.statActiveProductsSub,
             onTap: () => context.go('/products'),
           ),
           StatCard(
-            label: 'Tổng tồn kho',
+            label: s.statTotalUnits,
             value: AppFormatters.number(summary.totalUnitsInStock),
             icon: Icons.warehouse_outlined,
             color: AppColors.secondary,
-            subtitle: 'Tổng số lượng trên toàn kho',
+            subtitle: s.statTotalUnitsSub,
             onTap: () => context.go('/inventory'),
           ),
           StatCard(
-            label: 'Giá trị tồn kho',
+            label: s.statInventoryValue,
             value: AppFormatters.currency(summary.inventoryValue),
             icon: Icons.payments_outlined,
             color: AppColors.info,
-            subtitle: 'Theo đơn giá hiện tại',
+            subtitle: s.statInventoryValueSub,
             onTap: () => context.go('/products'),
           ),
           StatCard(
-            label: 'Sắp hết hàng',
+            label: s.statLowStock,
             value: AppFormatters.number(summary.lowStockProducts),
             icon: Icons.warning_amber_rounded,
             color: AppColors.warning,
-            subtitle: 'Cần bổ sung hàng',
+            subtitle: s.statLowStockSub,
             onTap: () => context.go('/products'),
           ),
           StatCard(
-            label: 'Hết hàng',
+            label: s.statOutOfStock,
             value: AppFormatters.number(summary.outOfStockProducts),
             icon: Icons.error_outline_rounded,
             color: AppColors.danger,
-            subtitle: 'Cần xử lý ngay',
+            subtitle: s.statOutOfStockSub,
             onTap: () => context.go('/products'),
           ),
         ];
@@ -232,6 +233,7 @@ class _StockAlertBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -249,9 +251,10 @@ class _StockAlertBanner extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Có ${summary.lowStockProducts} sản phẩm sắp hết hàng và '
-              '${summary.outOfStockProducts} sản phẩm đã hết hàng. '
-              'Hãy kiểm tra và bổ sung hàng kịp thời.',
+              s.stockAlertMessage(
+                summary.lowStockProducts,
+                summary.outOfStockProducts,
+              ),
               style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 13,
@@ -262,7 +265,7 @@ class _StockAlertBanner extends StatelessWidget {
           const SizedBox(width: 8),
           TextButton(
             onPressed: () => context.go('/products'),
-            child: const Text('Xem sản phẩm'),
+            child: Text(s.viewProducts),
           ),
         ],
       ),
@@ -278,6 +281,7 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -299,7 +303,7 @@ class _ErrorBanner extends StatelessWidget {
               style: const TextStyle(color: AppColors.danger, fontSize: 12),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+          TextButton(onPressed: onRetry, child: Text(s.retry)),
         ],
       ),
     );

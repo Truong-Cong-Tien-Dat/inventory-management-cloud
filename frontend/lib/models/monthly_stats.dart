@@ -1,3 +1,5 @@
+import '../core/utils/formatters.dart';
+
 class MonthlyStatPoint {
   const MonthlyStatPoint({
     required this.month,
@@ -29,12 +31,13 @@ class MonthlyStatPoint {
   final double inValue;
   final double outValue;
 
-  String get shortLabel {
-    final parts = month.split('-');
-    if (parts.length != 2) return month;
-    final m = int.tryParse(parts[1]);
-    final y = parts[0].length >= 4 ? parts[0].substring(2) : parts[0];
-    return m == null ? month : 'T$m/$y';
+  String get shortLabel => shortLabelFor(isEnglish: false);
+
+  String shortLabelFor({required bool isEnglish}) {
+    return AppFormatters.monthYear(
+      month,
+      locale: isEnglish ? 'en_US' : 'vi_VN',
+    );
   }
 }
 

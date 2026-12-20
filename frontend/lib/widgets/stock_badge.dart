@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../l10n/app_strings.dart';
 import '../models/stock_status.dart';
 
 class StockBadge extends StatelessWidget {
@@ -11,6 +12,7 @@ class StockBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final color = switch (status) {
       StockStatus.inStock => AppColors.success,
       StockStatus.lowStock => AppColors.warning,
@@ -42,7 +44,7 @@ class StockBadge extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            status.label,
+            s.stockStatusLabel(status.apiValue),
             style: TextStyle(
               color: color,
               fontSize: compact ? 11 : 12,

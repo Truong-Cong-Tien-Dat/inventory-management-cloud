@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../l10n/app_strings.dart';
 import '../models/picked_image.dart';
 import 'product_image.dart';
 
@@ -50,15 +51,16 @@ class ProductImageField extends StatelessWidget {
   bool get _hasExisting =>
       existingImageUrl != null && existingImageUrl!.trim().isNotEmpty;
 
-  String get _title {
-    if (selectedImage != null) return 'Ảnh mới đã chọn';
-    if (removeExisting) return 'Ảnh sẽ bị xóa';
-    if (_hasExisting) return 'Ảnh hiện tại';
-    return 'Chưa có ảnh';
+  String _title(AppStrings s) {
+    if (selectedImage != null) return s.imageSelectedTitle;
+    if (removeExisting) return s.imageWillRemoveTitle;
+    if (_hasExisting) return s.imageCurrentTitle;
+    return s.noImageTooltip;
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -76,17 +78,17 @@ class ProductImageField extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Ảnh sản phẩm',
+                    s.productImageTitle,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'JPEG, PNG hoặc WebP • tối đa 5 MB.',
+                    s.imageFormatsHint,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _title,
+                    _title(s),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -118,8 +120,8 @@ class ProductImageField extends StatelessWidget {
                         ),
                         label: Text(
                           selectedImage != null || _hasExisting
-                              ? 'Đổi ảnh'
-                              : 'Chọn ảnh',
+                              ? s.changeImage
+                              : s.pickImage,
                         ),
                       ),
                       if (selectedImage != null)
@@ -127,13 +129,13 @@ class ProductImageField extends StatelessWidget {
                           key: clearButtonKey,
                           onPressed: busy ? null : onClearSelection,
                           icon: const Icon(Icons.close_rounded, size: 16),
-                          label: const Text('Bỏ ảnh đã chọn'),
+                          label: Text(s.clearSelectedImage),
                         ),
                       if (_hasExisting && !removeExisting)
                         Tooltip(
                           message: mutationsEnabled
-                              ? 'Xóa ảnh khỏi sản phẩm'
-                              : 'Chức năng xóa ảnh đang tắt cho đến khi có xác thực quản trị an toàn.',
+                              ? s.removeImageTooltipEnabled
+                              : s.removeImageTooltipDisabled,
                           child: OutlinedButton.icon(
                             key: removeButtonKey,
                             onPressed: (busy || !mutationsEnabled)
@@ -143,7 +145,7 @@ class ProductImageField extends StatelessWidget {
                               Icons.delete_outline_rounded,
                               size: 16,
                             ),
-                            label: const Text('Xóa ảnh'),
+                            label: Text(s.removeImage),
                           ),
                         ),
                       if (removeExisting)
@@ -151,7 +153,7 @@ class ProductImageField extends StatelessWidget {
                           key: undoRemoveKey,
                           onPressed: busy ? null : onUndoRemove,
                           icon: const Icon(Icons.undo_rounded, size: 16),
-                          label: const Text('Hoàn tác xóa'),
+                          label: Text(s.undoRemoveImage),
                         ),
                     ],
                   ),
@@ -164,14 +166,17 @@ class ProductImageField extends StatelessWidget {
           const SizedBox(height: 10),
           const LinearProgressIndicator(),
           const SizedBox(height: 6),
-          const Text('Đang tải ảnh lên và lưu vào cơ sở dữ liệu...'),
+          Text(s.uploadingImage),
         ],
         if (selectedImage != null && mutationsEnabled && !uploading) ...[
           const SizedBox(height: 10),
-          const Text(
-            'Ảnh mới sẽ được tải lên khi bạn lưu sản phẩm.',
+          Text(
+            s.uploadPendingHint,
             key: uploadPendingKey,
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
           ),
         ],
         if (selectedImage != null && !mutationsEnabled) ...[
@@ -180,15 +185,18 @@ class ProductImageField extends StatelessWidget {
             children: [
               _Badge(
                 key: previewOnlyBadgeKey,
-                label: 'Chỉ xem trước',
+                label: s.previewOnlyBadge,
                 color: AppColors.warning,
                 background: AppColors.warningSoft,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Ảnh chưa được tải lên và sẽ không được lưu.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  s.previewOnlyHint,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -204,15 +212,22 @@ class ProductImageField extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: AppColors.info.withValues(alpha: 0.25)),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.lock_outline_rounded, size: 17, color: AppColors.info),
-                SizedBox(width: 8),
+                const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 17,
+                  color: AppColors.info,
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Tính năng quản lý ảnh đang tắt trên máy chủ. Bạn vẫn có thể chọn ảnh để xem trước, nhưng ảnh sẽ không được lưu.',
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    s.imageDisabledNote,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -244,6 +259,7 @@ class _Preview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     const size = 112.0;
 
     if (selectedImage != null) {
@@ -257,7 +273,7 @@ class _Preview extends StatelessWidget {
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) => _fallback(
             icon: Icons.broken_image_outlined,
-            label: 'Không đọc được ảnh',
+            label: s.imageUnreadable,
           ),
         ),
       );
@@ -266,7 +282,7 @@ class _Preview extends StatelessWidget {
     if (removeExisting) {
       return _fallback(
         icon: Icons.delete_outline_rounded,
-        label: 'Ảnh sẽ bị xóa',
+        label: s.imageWillRemoveTitle,
         color: AppColors.danger,
       );
     }

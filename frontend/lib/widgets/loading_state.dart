@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../l10n/app_strings.dart';
 
 class LoadingState extends StatelessWidget {
-  const LoadingState({super.key, this.message = 'Đang tải dữ liệu...'});
+  const LoadingState({super.key, this.message});
 
-  final String message;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(48),
@@ -22,7 +24,7 @@ class LoadingState extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              message,
+              message ?? s.loadingData,
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: AppColors.textSecondary),
             ),

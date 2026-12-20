@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../l10n/app_strings.dart';
 import '../models/transaction_type.dart';
 
 class TypeBadge extends StatelessWidget {
@@ -11,6 +12,7 @@ class TypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final color = type.isStockIn ? AppColors.success : AppColors.warning;
     final background = type.isStockIn
         ? AppColors.successSoft
@@ -37,7 +39,7 @@ class TypeBadge extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            type.isStockIn ? 'Nhập' : 'Xuất',
+            s.transactionTypeShort(type.isStockIn),
             style: TextStyle(
               color: color,
               fontSize: compact ? 11 : 12,

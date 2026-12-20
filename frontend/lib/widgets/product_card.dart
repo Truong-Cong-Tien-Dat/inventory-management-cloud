@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/utils/formatters.dart';
+import '../l10n/app_strings.dart';
 import '../models/product.dart';
 import '../models/stock_status.dart';
 import 'product_image.dart';
@@ -23,6 +24,7 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -69,7 +71,7 @@ class ProductCard extends StatelessWidget {
                   StockBadge(status: product.stockStatus, compact: true),
                   if (onEdit != null || onDelete != null)
                     PopupMenuButton<String>(
-                      tooltip: 'Thao tác',
+                      tooltip: s.actions,
                       icon: const Icon(Icons.more_horiz_rounded, size: 20),
                       onSelected: (value) {
                         if (value == 'edit') {
@@ -80,30 +82,32 @@ class ProductCard extends StatelessWidget {
                       },
                       itemBuilder: (context) => [
                         if (onEdit != null)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'edit',
                             child: Row(
                               children: [
-                                Icon(Icons.edit_outlined, size: 18),
-                                SizedBox(width: 10),
-                                Text('Chỉnh sửa'),
+                                const Icon(Icons.edit_outlined, size: 18),
+                                const SizedBox(width: 10),
+                                Text(s.edit),
                               ],
                             ),
                           ),
                         if (onDelete != null)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'delete',
                             child: Row(
                               children: [
-                                Icon(
+                                const Icon(
                                   Icons.delete_outline_rounded,
                                   size: 18,
                                   color: AppColors.danger,
                                 ),
-                                SizedBox(width: 10),
+                                const SizedBox(width: 10),
                                 Text(
-                                  'Xóa sản phẩm',
-                                  style: TextStyle(color: AppColors.danger),
+                                  s.deleteProduct,
+                                  style: const TextStyle(
+                                    color: AppColors.danger,
+                                  ),
                                 ),
                               ],
                             ),
@@ -135,7 +139,7 @@ class ProductCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          product.categoryName,
+                          s.categoryDisplayName(product.categoryName),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -150,7 +154,7 @@ class ProductCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _Metric(
-                      label: 'Đơn giá',
+                      label: s.colUnitPrice,
                       value: AppFormatters.currency(product.unitPrice),
                     ),
                   ),
@@ -158,7 +162,7 @@ class ProductCard extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: _Metric(
-                      label: 'Tồn kho',
+                      label: s.colStock,
                       value: AppFormatters.number(product.quantity),
                       valueColor: product.stockStatus == StockStatus.outOfStock
                           ? AppColors.danger

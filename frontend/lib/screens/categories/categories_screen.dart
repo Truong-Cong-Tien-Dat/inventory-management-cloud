@@ -6,6 +6,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/category.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/category_provider.dart';
@@ -40,19 +41,21 @@ class _CategoriesScreenState extends State<CategoriesScreen>
   }
 
   Future<void> _addCategory() async {
+    final s = AppStrings.read(context);
     final created = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) => const _AddCategoryDialog(),
     );
     if (!mounted || created != true) return;
-    showAppSnackBar(context, 'Đã thêm danh mục mới.', isSuccess: true);
+    showAppSnackBar(context, s.addCategorySuccess, isSuccess: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CategoryProvider>();
     final isAdmin = context.watch<AuthProvider>().isAdmin;
+    final s = AppStrings.of(context);
     final compact = MediaQuery.sizeOf(context).width < 700;
 
     return SingleChildScrollView(
@@ -64,30 +67,30 @@ class _CategoriesScreenState extends State<CategoriesScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PageHeader(
-                title: 'Danh mục',
+                title: s.navCategories,
                 subtitle: isAdmin
-                    ? 'Quản lý nhóm sản phẩm và xem số lượng sản phẩm đang hoạt động.'
-                    : 'Xem danh sách nhóm sản phẩm đang hoạt động.',
+                    ? s.categoriesSubtitleAdmin
+                    : s.categoriesSubtitleStaff,
                 actions: [
                   OutlinedButton.icon(
                     onPressed: provider.loading
                         ? null
                         : () => provider.load(force: true),
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('Làm mới'),
+                    label: Text(s.refresh),
                   ),
                   if (isAdmin)
                     FilledButton.icon(
                       onPressed: _addCategory,
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Thêm danh mục'),
+                      label: Text(s.addCategory),
                     ),
                 ],
               ),
               const SizedBox(height: 20),
               if (provider.loading && provider.categories.isEmpty)
-                const SectionCard(
-                  child: LoadingState(message: 'Đang tải danh mục...'),
+                SectionCard(
+                  child: LoadingState(message: s.loadingCategories),
                 )
               else if (provider.error != null && provider.categories.isEmpty)
                 SectionCard(
@@ -100,11 +103,11 @@ class _CategoriesScreenState extends State<CategoriesScreen>
                 SectionCard(
                   child: EmptyState(
                     icon: Icons.category_outlined,
-                    title: 'Chưa có danh mục',
+                    title: s.emptyCategoriesTitle,
                     message: isAdmin
-                        ? 'Tạo danh mục đầu tiên để nhóm các sản phẩm trong kho.'
-                        : 'Hiện chưa có danh mục nào trong hệ thống.',
-                    actionLabel: isAdmin ? 'Thêm danh mục' : null,
+                        ? s.emptyCategoriesAdmin
+                        : s.emptyCategoriesStaff,
+                    actionLabel: isAdmin ? s.addCategory : null,
                     onAction: isAdmin ? _addCategory : null,
                   ),
                 )
@@ -161,6 +164,7 @@ class _CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -201,19 +205,21 @@ class _CategoryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      category.name,
+                      s.categoryDisplayName(category.name),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${AppFormatters.number(category.productCount)} sản phẩm đang hoạt động',
+                      s.categoryProductCount(
+                        AppFormatters.number(category.productCount),
+                      ),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Tạo ngày ${AppFormatters.date(category.createdAt)}',
+                      s.createdOn(AppFormatters.date(category.createdAt)),
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppColors.textMuted,
@@ -256,6 +262,7 @@ class _AddCategoryDialogState extends State<_AddCategoryDialog> {
   }
 
   Future<void> _submit() async {
+    final s = AppStrings.read(context);
     setState(() {
       _nameError = null;
       _serverError = null;
@@ -269,18 +276,17 @@ class _AddCategoryDialogState extends State<_AddCategoryDialog> {
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
+      final msg = error.localizedMessage(isEnglish: s.isEnglish);
       setState(() {
         if (error.code == 'CATEGORY_EXISTS') {
-          _nameError = error.userMessage;
+          _nameError = msg;
         } else {
-          _serverError = error.userMessage;
+          _serverError = msg;
         }
       });
     } catch (_) {
       if (!mounted) return;
-      setState(
-        () => _serverError = 'Không thể tạo danh mục. Vui lòng thử lại.',
-      );
+      setState(() => _serverError = s.createCategoryError);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -288,6 +294,7 @@ class _AddCategoryDialogState extends State<_AddCategoryDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Dialog(
       insetPadding: const EdgeInsets.all(20),
       child: ConstrainedBox(
@@ -320,18 +327,18 @@ class _AddCategoryDialogState extends State<_AddCategoryDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Thêm danh mục',
+                            s.addCategory,
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           Text(
-                            'Tạo nhóm sản phẩm mới trong kho.',
+                            s.addCategorySubtitle,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Đóng',
+                      tooltip: s.close,
                       onPressed: _submitting
                           ? null
                           : () => Navigator.of(context).pop(false),
@@ -349,10 +356,14 @@ class _AddCategoryDialogState extends State<_AddCategoryDialog> {
                     if (_nameError != null) setState(() => _nameError = null);
                   },
                   validator: (value) =>
-                      _nameError ?? AppValidators.categoryName(value),
-                  decoration: const InputDecoration(
-                    labelText: 'Tên danh mục *',
-                    hintText: 'Ví dụ: Đồ gia dụng',
+                      _nameError ??
+                      AppValidators.categoryName(
+                        value,
+                        isEnglish: s.isEnglish,
+                      ),
+                  decoration: InputDecoration(
+                    labelText: s.categoryNameRequiredLabel,
+                    hintText: s.categoryNameHint,
                   ),
                 ),
                 if (_serverError != null) ...[
@@ -383,7 +394,7 @@ class _AddCategoryDialogState extends State<_AddCategoryDialog> {
                       onPressed: _submitting
                           ? null
                           : () => Navigator.of(context).pop(false),
-                      child: const Text('Hủy'),
+                      child: Text(s.cancel),
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
@@ -398,7 +409,7 @@ class _AddCategoryDialogState extends State<_AddCategoryDialog> {
                               ),
                             )
                           : const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Tạo danh mục'),
+                      label: Text(s.addCategory),
                     ),
                   ],
                 ),
@@ -419,6 +430,7 @@ class _InlineErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -440,7 +452,7 @@ class _InlineErrorBanner extends StatelessWidget {
               style: const TextStyle(color: AppColors.danger, fontSize: 12),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+          TextButton(onPressed: onRetry, child: Text(s.retry)),
         ],
       ),
     );

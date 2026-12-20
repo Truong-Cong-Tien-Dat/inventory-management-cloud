@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/product.dart';
 import '../../models/transaction_type.dart';
 import '../../providers/auth_provider.dart';
@@ -49,11 +50,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   }
 
   Future<void> _openEdit(Product product) async {
+    final s = AppStrings.read(context);
     final result = await showProductFormDialog(context, product: product);
     if (!mounted || result?.saved != true) return;
     showAppSnackBar(
       context,
-      result!.message(created: false),
+      result!.localizedMessage(s, created: false),
       isSuccess: !result.hasImageFailure,
       isError: result.hasImageFailure,
     );
@@ -62,6 +64,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   }
 
   Future<void> _openStockMovement(Product product, TransactionType type) async {
+    final s = AppStrings.read(context);
     final result = await showStockMovementDialog(
       context,
       product: product,
@@ -72,8 +75,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     final isIn = result.transaction.type.isStockIn;
     showAppSnackBar(
       context,
-      'Đã ${isIn ? 'nhập' : 'xuất'} ${AppFormatters.number(result.transaction.quantity)} '
-      'sản phẩm "${product.name}".',
+      s.stockMovedSuccess(
+        isIn,
+        AppFormatters.number(result.transaction.quantity),
+        product.name,
+      ),
       isSuccess: true,
     );
     await context.read<ProductDetailProvider>().refresh();
@@ -84,13 +90,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   Widget build(BuildContext context) {
     final provider = context.watch<ProductDetailProvider>();
     final isAdmin = context.watch<AuthProvider>().isAdmin;
+    final s = AppStrings.of(context);
     final product = provider.product;
     final compact = MediaQuery.sizeOf(context).width < 700;
 
     if (provider.loading && product == null) {
-      return const SingleChildScrollView(
-        padding: EdgeInsets.all(28),
-        child: LoadingState(message: 'Đang tải chi tiết sản phẩm...'),
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: LoadingState(message: s.loadingProductDetail),
       );
     }
 
@@ -100,9 +107,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
         child: SectionCard(
           child: EmptyState(
             icon: Icons.search_off_rounded,
-            title: 'Không tìm thấy sản phẩm',
-            message: 'Sản phẩm không tồn tại hoặc đã ngừng hoạt động. Vui lòng quay lại danh sách sản phẩm.',
-            actionLabel: 'Quay lại danh sách',
+            title: s.productNotFoundTitle,
+            message: s.productNotFoundMessage,
+            actionLabel: s.backToList,
             onAction: () => context.go('/products'),
           ),
         ),
@@ -136,24 +143,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
             children: [
               PageHeader(
                 title: product.name,
-                subtitle: '${product.sku} • ${product.categoryName}',
+                subtitle:
+                    '${product.sku} • ${s.categoryDisplayName(product.categoryName)}',
                 actions: [
                   OutlinedButton.icon(
                     onPressed: () => context.go('/products'),
                     icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                    label: const Text('Quay lại'),
+                    label: Text(s.back),
                   ),
                   if (isAdmin)
                     OutlinedButton.icon(
                       onPressed: () => _openEdit(product),
                       icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Chỉnh sửa'),
+                      label: Text(s.edit),
                     ),
                   FilledButton.icon(
                     onPressed: () =>
                         _openStockMovement(product, TransactionType.stockIn),
                     icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Nhập kho'),
+                    label: Text(s.stockIn),
                   ),
                 ],
               ),
@@ -173,10 +181,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                 const SizedBox(height: 16),
               ],
               SectionCard(
-                title: 'Ảnh sản phẩm',
+                title: s.productImageTitle,
                 subtitle: product.hasImage
-                    ? 'Ảnh đại diện của sản phẩm.'
-                    : 'Sản phẩm chưa có ảnh đại diện.',
+                    ? s.productImagePresent
+                    : s.productImageMissing,
                 child: Center(
                   child: ProductImage(
                     imageUrl: product.imageUrl,
@@ -192,27 +200,31 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 900;
                   final infoCard = SectionCard(
-                    title: 'Thông tin sản phẩm',
-                    subtitle: 'Dữ liệu nhận trực tiếp từ hệ thống quản lý kho.',
+                    title: s.productInfoTitle,
+                    subtitle: s.productInfoSubtitle,
                     child: Column(
                       children: [
-                        _InfoRow(label: 'Mã SKU', value: product.sku),
-                        _InfoRow(label: 'Tên sản phẩm', value: product.name),
+                        _InfoRow(label: s.skuCodeLabel, value: product.sku),
                         _InfoRow(
-                          label: 'Danh mục',
-                          value: product.categoryName,
+                          label: s.productNameLabel,
+                          value: product.name,
                         ),
                         _InfoRow(
-                          label: 'Đơn giá',
+                          label: s.categoryLabel,
+                          value: s.categoryDisplayName(product.categoryName),
+                        ),
+                        _InfoRow(
+                          label: s.colUnitPrice,
                           value: AppFormatters.currency(product.unitPrice),
                         ),
                         _InfoRow(
-                          label: 'Mức tồn tối thiểu',
-                          value:
-                              '${AppFormatters.number(product.reorderLevel)} sản phẩm',
+                          label: s.reorderLevelLabel,
+                          value: s.unitsCount(
+                            AppFormatters.number(product.reorderLevel),
+                          ),
                         ),
                         _InfoRow(
-                          label: 'Ngày tạo',
+                          label: s.createdAtLabel,
                           value: AppFormatters.dateTime(product.createdAt),
                           isLast: true,
                         ),
@@ -221,8 +233,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                   );
 
                   final stockCard = SectionCard(
-                    title: 'Tình trạng tồn kho',
-                    subtitle: 'Tồn kho hiện tại và thao tác nhanh.',
+                    title: s.stockStatusTitle,
+                    subtitle: s.stockStatusSubtitle,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -236,9 +248,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Số lượng hiện có',
-                                style: TextStyle(
+                              Text(
+                                s.currentAvailable,
+                                style: const TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary,
                                 ),
@@ -256,11 +268,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  const Padding(
-                                    padding: EdgeInsets.only(bottom: 4),
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
                                     child: Text(
-                                      'sản phẩm',
-                                      style: TextStyle(
+                                      s.unitsLabel,
+                                      style: const TextStyle(
                                         color: AppColors.textSecondary,
                                       ),
                                     ),
@@ -282,7 +294,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                             TransactionType.stockIn,
                           ),
                           icon: const Icon(Icons.south_west_rounded, size: 18),
-                          label: const Text('Nhập kho'),
+                          label: Text(s.stockIn),
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
@@ -291,7 +303,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                             TransactionType.stockOut,
                           ),
                           icon: const Icon(Icons.north_east_rounded, size: 18),
-                          label: const Text('Xuất kho'),
+                          label: Text(s.stockOut),
                         ),
                       ],
                     ),
@@ -320,7 +332,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
               if (product.description != null) ...[
                 const SizedBox(height: 16),
                 SectionCard(
-                  title: 'Mô tả sản phẩm',
+                  title: s.productDescriptionTitle,
                   child: Text(
                     product.description!,
                     style: Theme.of(context).textTheme.bodyMedium,
@@ -329,20 +341,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
               ],
               const SizedBox(height: 18),
               SectionCard(
-                title: 'Lịch sử giao dịch',
-                subtitle: '10 giao dịch kho gần nhất của sản phẩm này.',
+                title: s.productHistoryTitle,
+                subtitle: s.productHistorySubtitle,
                 trailing: TextButton.icon(
                   onPressed: () =>
                       context.go('/inventory?productId=${product.id}'),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                  label: const Text('Xem tất cả'),
+                  label: Text(s.viewAll),
                 ),
                 flush: true,
                 child: provider.transactions.isEmpty
-                    ? const EmptyState(
+                    ? EmptyState(
                         icon: Icons.receipt_long_outlined,
-                        title: 'Chưa có giao dịch',
-                        message: 'Sản phẩm này chưa có lịch sử nhập kho hoặc xuất kho.',
+                        title: s.noProductTransactionsTitle,
+                        message: s.noProductTransactionsMessage,
                       )
                     : TransactionTable(
                         transactions: provider.transactions,
@@ -414,6 +426,7 @@ class _InlineErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -435,7 +448,7 @@ class _InlineErrorBanner extends StatelessWidget {
               style: const TextStyle(color: AppColors.danger, fontSize: 12),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+          TextButton(onPressed: onRetry, child: Text(s.retry)),
         ],
       ),
     );

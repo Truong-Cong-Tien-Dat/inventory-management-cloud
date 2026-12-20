@@ -10,6 +10,12 @@ const String imageTooLargeMessage =
 const String imageUnsupportedMessage =
     'Chỉ hỗ trợ ảnh JPEG, PNG hoặc WebP.';
 
+const String imageEmptyMessageEn = 'The image file is empty or invalid.';
+const String imageTooLargeMessageEn =
+    'Image exceeds 5 MB. Please choose a smaller file.';
+const String imageUnsupportedMessageEn =
+    'Only JPEG, PNG, or WebP images are supported.';
+
 enum ImageFormat { jpeg, png, webp }
 
 extension ImageFormatDetails on ImageFormat {
@@ -40,9 +46,27 @@ extension ImageFormatDetails on ImageFormat {
 
 /// Raised when the selected file cannot be used as a product image.
 class ImageValidationFailure implements Exception {
-  const ImageValidationFailure(this.message);
+  const ImageValidationFailure(this.message, {this.code});
 
   final String message;
+  final String? code;
+
+  String localizedMessage({bool isEnglish = false}) {
+    if (!isEnglish) return message;
+    return switch (code) {
+      'empty' => imageEmptyMessageEn,
+      'too_large' => imageTooLargeMessageEn,
+      'unsupported' => imageUnsupportedMessageEn,
+      _ =>
+        message == imageEmptyMessage
+            ? imageEmptyMessageEn
+            : message == imageTooLargeMessage
+            ? imageTooLargeMessageEn
+            : message == imageUnsupportedMessage
+            ? imageUnsupportedMessageEn
+            : message,
+    };
+  }
 
   @override
   String toString() => message;
@@ -87,17 +111,26 @@ ImageFormat? detectImageFormat(Uint8List bytes) {
 
 /// Validates size and format. SVG and any other format are rejected even when
 /// the file extension claims otherwise.
-ImageFormat validateImageBytes(Uint8List bytes) {
+ImageFormat validateImageBytes(Uint8List bytes, {bool isEnglish = false}) {
   if (bytes.isEmpty) {
-    throw const ImageValidationFailure(imageEmptyMessage);
+    throw ImageValidationFailure(
+      isEnglish ? imageEmptyMessageEn : imageEmptyMessage,
+      code: 'empty',
+    );
   }
   if (bytes.length > maxImageUploadBytes) {
-    throw const ImageValidationFailure(imageTooLargeMessage);
+    throw ImageValidationFailure(
+      isEnglish ? imageTooLargeMessageEn : imageTooLargeMessage,
+      code: 'too_large',
+    );
   }
 
   final format = detectImageFormat(bytes);
   if (format == null) {
-    throw const ImageValidationFailure(imageUnsupportedMessage);
+    throw ImageValidationFailure(
+      isEnglish ? imageUnsupportedMessageEn : imageUnsupportedMessage,
+      code: 'unsupported',
+    );
   }
   return format;
 }

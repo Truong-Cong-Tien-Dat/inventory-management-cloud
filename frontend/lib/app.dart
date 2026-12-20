@@ -6,12 +6,14 @@ import 'package:provider/provider.dart';
 import 'core/network/api_client.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'l10n/app_strings.dart';
 import 'providers/auth_provider.dart';
 import 'providers/category_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/global_refresh_controller.dart';
 import 'providers/health_provider.dart';
 import 'providers/inventory_provider.dart';
+import 'providers/locale_provider.dart';
 import 'providers/product_detail_provider.dart';
 import 'providers/product_list_provider.dart';
 import 'services/auth_service.dart';
@@ -101,19 +103,27 @@ class _InventoryAppState extends State<InventoryApp> {
         ),
         ChangeNotifierProvider(create: (_) => HealthProvider(_healthService)),
         ChangeNotifierProvider(create: (_) => GlobalRefreshController()),
+        ChangeNotifierProvider(create: (_) => LocaleProvider()),
       ],
-      child: MaterialApp.router(
-        title: 'Kho Thông Minh',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        locale: const Locale('vi', 'VN'),
-        supportedLocales: const [Locale('vi', 'VN')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        routerConfig: _router,
+      child: Consumer<LocaleProvider>(
+        builder: (context, localeProvider, _) {
+          final strings = localeProvider.isEnglish
+              ? AppStrings.en
+              : AppStrings.vi;
+          return MaterialApp.router(
+            title: strings.appName,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            locale: localeProvider.locale,
+            supportedLocales: LocaleProvider.supportedLocales,
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            routerConfig: _router,
+          );
+        },
       ),
     );
   }

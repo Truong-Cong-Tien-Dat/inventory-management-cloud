@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/utils/formatters.dart';
+import '../l10n/app_strings.dart';
 import '../models/product.dart';
 import 'product_image.dart';
 import 'stock_badge.dart';
@@ -22,6 +23,7 @@ class ProductTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final canMutate = onEdit != null || onDelete != null;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -37,13 +39,13 @@ class ProductTable extends StatelessWidget {
           horizontalInside: BorderSide(color: AppColors.border),
         ),
         columns: [
-          const DataColumn(label: Text('SKU')),
-          const DataColumn(label: Text('Sản phẩm')),
-          const DataColumn(label: Text('Danh mục')),
-          const DataColumn(label: Text('Đơn giá')),
-          const DataColumn(label: Text('Tồn kho')),
-          const DataColumn(label: Text('Trạng thái')),
-          if (canMutate) const DataColumn(label: Text('Thao tác')),
+          DataColumn(label: Text(s.colSku)),
+          DataColumn(label: Text(s.colProduct)),
+          DataColumn(label: Text(s.colCategory)),
+          DataColumn(label: Text(s.colUnitPrice)),
+          DataColumn(label: Text(s.colStock)),
+          DataColumn(label: Text(s.colStatus)),
+          if (canMutate) DataColumn(label: Text(s.colActions)),
         ],
         rows: products.map((product) {
           return DataRow(
@@ -106,7 +108,7 @@ class ProductTable extends StatelessWidget {
               ),
               DataCell(
                 Text(
-                  product.categoryName,
+                  s.categoryDisplayName(product.categoryName),
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
               ),
@@ -152,8 +154,9 @@ class _ProductActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return PopupMenuButton<String>(
-      tooltip: 'Thao tác',
+      tooltip: s.actions,
       icon: const Icon(Icons.more_horiz_rounded),
       onSelected: (value) {
         if (value == 'edit') {
@@ -164,28 +167,31 @@ class _ProductActions extends StatelessWidget {
       },
       itemBuilder: (context) => [
         if (onEdit != null)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'edit',
             child: Row(
               children: [
-                Icon(Icons.edit_outlined, size: 18),
-                SizedBox(width: 10),
-                Text('Chỉnh sửa'),
+                const Icon(Icons.edit_outlined, size: 18),
+                const SizedBox(width: 10),
+                Text(s.edit),
               ],
             ),
           ),
         if (onDelete != null)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'delete',
             child: Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.delete_outline_rounded,
                   size: 18,
                   color: AppColors.danger,
                 ),
-                SizedBox(width: 10),
-                Text('Xóa sản phẩm', style: TextStyle(color: AppColors.danger)),
+                const SizedBox(width: 10),
+                Text(
+                  s.deleteProduct,
+                  style: const TextStyle(color: AppColors.danger),
+                ),
               ],
             ),
           ),

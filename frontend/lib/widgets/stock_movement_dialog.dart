@@ -6,6 +6,7 @@ import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/formatters.dart';
 import '../core/utils/validators.dart';
+import '../l10n/app_strings.dart';
 import '../models/product.dart';
 import '../models/stock_movement_result.dart';
 import '../models/transaction_type.dart';
@@ -60,13 +61,16 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
   }
 
   Future<void> _submit() async {
+    final s = AppStrings.read(context);
     if (!_formKey.currentState!.validate()) return;
     final quantity = int.parse(_quantityController.text.trim());
     if (_type == TransactionType.stockOut &&
         quantity > widget.product.quantity) {
       setState(() {
-        _error =
-            'Số lượng xuất (${AppFormatters.number(quantity)}) vượt quá tồn kho hiện tại (${AppFormatters.number(widget.product.quantity)}).';
+        _error = s.stockOutExceeds(
+          AppFormatters.number(quantity),
+          AppFormatters.number(widget.product.quantity),
+        );
       });
       return;
     }
@@ -87,12 +91,10 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
       Navigator.of(context).pop(result);
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() => _error = error.userMessage);
+      setState(() => _error = error.localizedMessage(isEnglish: s.isEnglish));
     } catch (_) {
       if (!mounted) return;
-      setState(
-        () => _error = 'Không thể thực hiện giao dịch. Vui lòng thử lại.',
-      );
+      setState(() => _error = s.transactionError);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -100,6 +102,7 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final isStockOut = _type == TransactionType.stockOut;
     return Dialog(
       insetPadding: const EdgeInsets.all(20),
@@ -139,7 +142,7 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isStockOut ? 'Xuất kho' : 'Nhập kho',
+                            isStockOut ? s.stockOut : s.stockIn,
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           Text(
@@ -152,7 +155,7 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Đóng',
+                      tooltip: s.close,
                       onPressed: _submitting
                           ? null
                           : () => Navigator.of(context).pop(),
@@ -162,16 +165,16 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
                 ),
                 const SizedBox(height: 18),
                 SegmentedButton<TransactionType>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: TransactionType.stockIn,
-                      label: Text('Nhập kho'),
-                      icon: Icon(Icons.add_rounded),
+                      label: Text(s.stockIn),
+                      icon: const Icon(Icons.add_rounded),
                     ),
                     ButtonSegment(
                       value: TransactionType.stockOut,
-                      label: Text('Xuất kho'),
-                      icon: Icon(Icons.remove_rounded),
+                      label: Text(s.stockOut),
+                      icon: const Icon(Icons.remove_rounded),
                     ),
                   ],
                   selected: {_type},
@@ -195,7 +198,7 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
                         color: AppColors.textSecondary,
                       ),
                       const SizedBox(width: 10),
-                      const Text('Tồn kho hiện tại'),
+                      Text(s.currentStockLabel),
                       const Spacer(),
                       Text(
                         AppFormatters.number(widget.product.quantity),
@@ -218,10 +221,11 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
                   enabled: !_submitting,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  validator: AppValidators.quantity,
-                  decoration: const InputDecoration(
-                    labelText: 'Số lượng *',
-                    hintText: 'Nhập số lượng',
+                  validator: (value) =>
+                      AppValidators.quantity(value, isEnglish: s.isEnglish),
+                  decoration: InputDecoration(
+                    labelText: s.quantityRequiredLabel,
+                    hintText: s.quantityHint,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -230,10 +234,11 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
                   enabled: !_submitting,
                   maxLines: 3,
                   maxLength: 500,
-                  validator: AppValidators.note,
-                  decoration: const InputDecoration(
-                    labelText: 'Ghi chú',
-                    hintText: 'Ví dụ: Nhập hàng từ nhà cung cấp',
+                  validator: (value) =>
+                      AppValidators.note(value, isEnglish: s.isEnglish),
+                  decoration: InputDecoration(
+                    labelText: s.noteLabel,
+                    hintText: s.noteHint,
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -278,7 +283,7 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
                       onPressed: _submitting
                           ? null
                           : () => Navigator.of(context).pop(),
-                      child: const Text('Hủy'),
+                      child: Text(s.cancel),
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
@@ -299,8 +304,8 @@ class _StockMovementDialogState extends State<_StockMovementDialog> {
                             )
                           : Text(
                               isStockOut
-                                  ? 'Xác nhận xuất kho'
-                                  : 'Xác nhận nhập kho',
+                                  ? s.confirmStockOut
+                                  : s.confirmStockIn,
                             ),
                     ),
                   ],

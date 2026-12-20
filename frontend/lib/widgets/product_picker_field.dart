@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/utils/formatters.dart';
+import '../l10n/app_strings.dart';
 import '../models/product.dart';
 import 'stock_badge.dart';
 
@@ -13,7 +14,7 @@ class ProductPickerField extends StatelessWidget {
     required this.onChanged,
     this.errorText,
     this.enabled = true,
-    this.label = 'Sản phẩm',
+    this.label,
   });
 
   final List<Product> products;
@@ -21,7 +22,7 @@ class ProductPickerField extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final String? errorText;
   final bool enabled;
-  final String label;
+  final String? label;
 
   Product? get _selected {
     for (final product in products) {
@@ -32,6 +33,7 @@ class ProductPickerField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final selected = _selected;
     final canOpen = enabled && products.isNotEmpty;
 
@@ -39,7 +41,7 @@ class ProductPickerField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          label ?? s.colProduct,
           style: Theme.of(context).textTheme.labelMedium
               ?.copyWith(color: AppColors.textSecondary),
         ),
@@ -66,8 +68,8 @@ class ProductPickerField extends StatelessWidget {
             child: selected == null
                 ? Text(
                     products.isEmpty
-                        ? 'Chưa có sản phẩm để lựa chọn'
-                        : 'Chọn sản phẩm...',
+                        ? s.pickerNoProducts
+                        : s.pickerPlaceholder,
                     style: const TextStyle(color: AppColors.textMuted),
                   )
                 : Row(
@@ -87,7 +89,7 @@ class ProductPickerField extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${selected.sku} • Tồn: ${AppFormatters.number(selected.quantity)}',
+                              '${selected.sku} • ${s.stockShort(AppFormatters.number(selected.quantity))}',
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
@@ -184,6 +186,7 @@ class _ProductPickerContentState extends State<_ProductPickerContent> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final filtered = _filtered;
     return Column(
       children: [
@@ -193,12 +196,12 @@ class _ProductPickerContentState extends State<_ProductPickerContent> {
             children: [
               Expanded(
                 child: Text(
-                  'Chọn sản phẩm',
+                  s.pickerTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               IconButton(
-                tooltip: 'Đóng',
+                tooltip: s.close,
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close_rounded),
               ),
@@ -211,9 +214,9 @@ class _ProductPickerContentState extends State<_ProductPickerContent> {
             controller: _controller,
             autofocus: true,
             onChanged: (value) => setState(() => _query = value),
-            decoration: const InputDecoration(
-              hintText: 'Tìm theo tên hoặc SKU...',
-              prefixIcon: Icon(Icons.search_rounded, size: 20),
+            decoration: InputDecoration(
+              hintText: s.searchProductHint,
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
             ),
           ),
         ),
@@ -222,7 +225,7 @@ class _ProductPickerContentState extends State<_ProductPickerContent> {
           child: filtered.isEmpty
               ? Center(
                   child: Text(
-                    'Không tìm thấy sản phẩm phù hợp.',
+                    s.pickerNoMatch,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 )
@@ -243,7 +246,7 @@ class _ProductPickerContentState extends State<_ProductPickerContent> {
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        '${product.sku} • Tồn: ${AppFormatters.number(product.quantity)}',
+                        '${product.sku} • ${s.stockShort(AppFormatters.number(product.quantity))}',
                         style: const TextStyle(fontSize: 12),
                       ),
                       trailing: Row(

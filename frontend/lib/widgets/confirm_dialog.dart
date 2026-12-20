@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../l10n/app_strings.dart';
 
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Xác nhận',
-  String cancelLabel = 'Hủy',
+  String? confirmLabel,
+  String? cancelLabel,
   bool destructive = true,
 }) async {
+  final s = AppStrings.read(context);
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) {
@@ -26,7 +28,7 @@ Future<bool> showConfirmDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(cancelLabel),
+            child: Text(cancelLabel ?? s.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -35,7 +37,7 @@ Future<bool> showConfirmDialog(
                   : AppColors.primary,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(confirmLabel),
+            child: Text(confirmLabel ?? s.confirm),
           ),
         ],
       );

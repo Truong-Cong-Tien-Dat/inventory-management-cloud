@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/category.dart';
 import '../../models/product.dart';
 import '../../providers/auth_provider.dart';
@@ -40,12 +41,12 @@ class _ProductListScreenState extends State<ProductListScreen>
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
 
-  static const _sortOptions = <String, String>{
-    'createdAt': 'Mới nhất',
-    'name': 'Tên sản phẩm',
-    'unitPrice': 'Đơn giá',
-    'quantity': 'Tồn kho',
-  };
+  static const _sortKeys = <String>[
+    'createdAt',
+    'name',
+    'unitPrice',
+    'quantity',
+  ];
 
   @override
   void initState() {
@@ -101,11 +102,12 @@ class _ProductListScreenState extends State<ProductListScreen>
   }
 
   Future<void> _openForm({Product? product}) async {
+    final s = AppStrings.read(context);
     final result = await showProductFormDialog(context, product: product);
     if (!mounted || result?.saved != true) return;
     showAppSnackBar(
       context,
-      result!.message(created: product == null),
+      result!.localizedMessage(s, created: product == null),
       isSuccess: !result.hasImageFailure,
       isError: result.hasImageFailure,
     );
@@ -114,13 +116,13 @@ class _ProductListScreenState extends State<ProductListScreen>
   }
 
   Future<void> _deleteProduct(Product product) async {
+    final s = AppStrings.read(context);
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Xóa sản phẩm?',
-      message:
-          'Sản phẩm "${product.name}" sẽ được chuyển sang trạng thái ngừng hoạt động. '
-          'Lịch sử giao dịch vẫn được giữ lại.',
-      confirmLabel: 'Xóa sản phẩm',
+      title: s.deleteProductTitle,
+      message: s.deleteProductMessage(product.name),
+      confirmLabel: s.deleteProduct,
+      cancelLabel: s.cancel,
     );
     if (!confirmed || !mounted) return;
 
@@ -129,7 +131,7 @@ class _ProductListScreenState extends State<ProductListScreen>
       if (!mounted) return;
       showAppSnackBar(
         context,
-        'Đã xóa sản phẩm "${product.name}".',
+        s.deletedProductSuccess(product.name),
         isSuccess: true,
       );
       final provider = context.read<ProductListProvider>();
@@ -141,14 +143,14 @@ class _ProductListScreenState extends State<ProductListScreen>
       if (mounted) context.read<DashboardProvider>().refresh();
     } on ApiException catch (error) {
       if (!mounted) return;
-      showAppSnackBar(context, error.userMessage, isError: true);
-    } catch (_) {
-      if (!mounted) return;
       showAppSnackBar(
         context,
-        'Không thể xóa sản phẩm. Vui lòng thử lại.',
+        error.localizedMessage(isEnglish: s.isEnglish),
         isError: true,
       );
+    } catch (_) {
+      if (!mounted) return;
+      showAppSnackBar(context, s.deleteProductError, isError: true);
     }
   }
 
@@ -157,6 +159,7 @@ class _ProductListScreenState extends State<ProductListScreen>
     final provider = context.watch<ProductListProvider>();
     final categoryProvider = context.watch<CategoryProvider>();
     final isAdmin = context.watch<AuthProvider>().isAdmin;
+    final s = AppStrings.of(context);
     final compact = MediaQuery.sizeOf(context).width < 700;
 
     return SingleChildScrollView(
@@ -168,21 +171,21 @@ class _ProductListScreenState extends State<ProductListScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PageHeader(
-                title: 'Sản phẩm',
+                title: s.navProducts,
                 subtitle: isAdmin
-                    ? 'Tìm kiếm, lọc và quản lý thông tin sản phẩm trong kho.'
-                    : 'Tra cứu thông tin và tồn kho sản phẩm (chế độ nhân viên kho).',
+                    ? s.productsSubtitleAdmin
+                    : s.productsSubtitleStaff,
                 actions: [
                   OutlinedButton.icon(
                     onPressed: provider.loading ? null : provider.refresh,
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('Làm mới'),
+                    label: Text(s.refresh),
                   ),
                   if (isAdmin)
                     FilledButton.icon(
                       onPressed: () => _openForm(),
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Thêm sản phẩm'),
+                      label: Text(s.addProduct),
                     ),
                 ],
               ),
@@ -196,10 +199,10 @@ class _ProductListScreenState extends State<ProductListScreen>
               ),
               const SizedBox(height: 18),
               SectionCard(
-                title: 'Danh sách sản phẩm',
+                title: s.productListTitle,
                 subtitle: provider.meta == null
-                    ? 'Đang tải dữ liệu sản phẩm...'
-                    : 'Tìm thấy ${provider.meta!.total} sản phẩm phù hợp.',
+                    ? s.loadingProducts
+                    : s.productsFound(provider.meta!.total),
                 trailing: provider.loading
                     ? const SizedBox(
                         width: 18,
@@ -243,6 +246,7 @@ class _FilterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return SectionCard(
       padding: const EdgeInsets.all(16),
       child: LayoutBuilder(
@@ -259,12 +263,12 @@ class _FilterCard extends StatelessWidget {
                   controller: searchController,
                   onChanged: onSearchChanged,
                   decoration: InputDecoration(
-                    hintText: 'Tìm theo tên hoặc SKU...',
+                    hintText: s.searchProductHint,
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
                     suffixIcon: searchController.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Xóa tìm kiếm',
+                            tooltip: s.clearSearch,
                             onPressed: onClearSearch,
                             icon: const Icon(Icons.close_rounded, size: 18),
                           ),
@@ -284,17 +288,17 @@ class _FilterCard extends StatelessWidget {
                       ? provider.categoryId
                       : null,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Danh mục'),
+                  decoration: InputDecoration(labelText: s.categoryLabel),
                   items: [
-                    const DropdownMenuItem<int?>(
+                    DropdownMenuItem<int?>(
                       value: null,
-                      child: Text('Tất cả danh mục'),
+                      child: Text(s.allCategories),
                     ),
                     for (final category in categories)
                       DropdownMenuItem<int?>(
                         value: category.id,
                         child: Text(
-                          category.name,
+                          s.categoryDisplayName(category.name),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -306,16 +310,15 @@ class _FilterCard extends StatelessWidget {
               SizedBox(
                 width: compact ? constraints.maxWidth : 175,
                 child: DropdownButtonFormField<String>(
-                  key: ValueKey(provider.sort),
+                  key: ValueKey('${provider.sort}-${s.languageCode}'),
                   initialValue: provider.sort,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Sắp xếp'),
+                  decoration: InputDecoration(labelText: s.sortLabel),
                   items: [
-                    for (final entry
-                        in _ProductListScreenState._sortOptions.entries)
+                    for (final key in _ProductListScreenState._sortKeys)
                       DropdownMenuItem<String>(
-                        value: entry.key,
-                        child: Text(entry.value),
+                        value: key,
+                        child: Text(s.sortOption(key)),
                       ),
                   ],
                   onChanged: (value) {
@@ -325,8 +328,8 @@ class _FilterCard extends StatelessWidget {
               ),
               Tooltip(
                 message: provider.order == 'asc'
-                    ? 'Đang sắp xếp tăng dần'
-                    : 'Đang sắp xếp giảm dần',
+                    ? s.sortAscTooltip
+                    : s.sortDescTooltip,
                 child: IconButton(
                   onPressed: () => provider.setOrder(
                     provider.order == 'asc' ? 'desc' : 'asc',
@@ -345,7 +348,7 @@ class _FilterCard extends StatelessWidget {
                     provider.clearFilters();
                   },
                   icon: const Icon(Icons.filter_alt_off_outlined, size: 17),
-                  label: const Text('Xóa bộ lọc'),
+                  label: Text(s.clearFilters),
                 ),
             ],
           );
@@ -372,6 +375,7 @@ class _ProductResults extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     if (provider.loading && provider.products.isEmpty) {
       return const LoadingState();
     }
@@ -381,11 +385,9 @@ class _ProductResults extends StatelessWidget {
     if (provider.products.isEmpty) {
       return EmptyState(
         icon: Icons.inventory_2_outlined,
-        title: 'Chưa có sản phẩm phù hợp',
-        message: onAdd != null
-            ? 'Thử thay đổi từ khóa hoặc bộ lọc, hoặc tạo sản phẩm mới để bắt đầu quản lý kho.'
-            : 'Thử thay đổi từ khóa hoặc bộ lọc để tìm sản phẩm.',
-        actionLabel: onAdd != null ? 'Thêm sản phẩm' : null,
+        title: s.emptyProductsTitle,
+        message: onAdd != null ? s.emptyProductsAdmin : s.emptyProductsStaff,
+        actionLabel: onAdd != null ? s.addProduct : null,
         onAction: onAdd,
       );
     }
@@ -455,6 +457,7 @@ class _InlineErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Container(
       margin: const EdgeInsets.all(12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -477,7 +480,7 @@ class _InlineErrorBanner extends StatelessWidget {
               style: const TextStyle(color: AppColors.danger, fontSize: 12),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+          TextButton(onPressed: onRetry, child: Text(s.retry)),
         ],
       ),
     );

@@ -68,7 +68,14 @@ class ApiException implements Exception {
     );
   }
 
-  String get userMessage {
+  String get userMessage => localizedMessage(isEnglish: false);
+
+  String localizedMessage({bool isEnglish = false}) {
+    if (isEnglish) return _englishMessage();
+    return _vietnameseMessage();
+  }
+
+  String _vietnameseMessage() {
     return switch (code) {
       'NETWORK_ERROR' => 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.',
       'TIMEOUT' => 'Máy chủ phản hồi quá chậm. Vui lòng thử lại sau.',
@@ -132,16 +139,95 @@ class ApiException implements Exception {
     };
   }
 
-  String? fieldError(String field) {
+  String _englishMessage() {
+    return switch (code) {
+      'NETWORK_ERROR' =>
+        'Unable to connect to the server. Please check your network and try again.',
+      'TIMEOUT' => 'The server took too long to respond. Please try again later.',
+      'INVALID_RESPONSE' =>
+        'Received an invalid response from the server. Please try again.',
+      'VALIDATION_ERROR' =>
+        'Invalid input. Please review the highlighted fields.',
+      'CATEGORY_NOT_FOUND' => 'The selected category does not exist or was deleted.',
+      'FIELD_NOT_EDITABLE' =>
+        'Stock cannot be edited directly here. Please use Stock In / Stock Out.',
+      'PRODUCT_NOT_FOUND' => 'Product not found or is no longer active.',
+      'ROUTE_NOT_FOUND' => 'The requested endpoint was not found on the server.',
+      'DUPLICATE_SKU' => 'SKU already exists. Please use a different SKU.',
+      'CATEGORY_EXISTS' =>
+        'Category name already exists. Please choose another name.',
+      'INSUFFICIENT_STOCK' =>
+        'Insufficient stock available to complete this transaction.',
+      'PRODUCT_INACTIVE' =>
+        'This product is inactive and cannot be stocked in or out.',
+      'PAYLOAD_TOO_LARGE' =>
+        'The request payload is too large. Please shorten your input.',
+      'CORS_ORIGIN_DENIED' => 'This origin is not allowed by the server.',
+      'DB_UNAVAILABLE' =>
+        'The database is temporarily unavailable. Please try again later.',
+      'IMAGE_REQUIRED' => 'Please select an image file to upload.',
+      'IMAGE_TOO_LARGE' => 'Image exceeds 5 MB. Please choose a smaller file.',
+      'IMAGE_TYPE_NOT_ALLOWED' =>
+        'Only JPEG, PNG, or WebP images are supported. SVG is not allowed.',
+      'IMAGE_DIMENSIONS_EXCEEDED' =>
+        'Image dimensions are too large. Please choose a smaller image.',
+      'IMAGE_NOT_FOUND' => 'This product does not have an image to remove.',
+      'IMAGE_PROCESSING_FAILED' =>
+        'Unable to process the image right now. Please try again later.',
+      'IMAGE_UPLOAD_DISABLED' =>
+        'Image management is disabled. Images can only be previewed.',
+      'IMAGE_NOT_CONFIGURED' =>
+        'Image storage is not configured on the server. Please contact an administrator.',
+      'IMAGE_UNAUTHORIZED' =>
+        'Administrator privileges are required to modify product images.',
+      'IMAGE_RATE_LIMITED' =>
+        'Too many requests. Please wait a moment and try again.',
+      'AUTH_REQUIRED' => 'Your session has expired. Please sign in again.',
+      'AUTH_NOT_CONFIGURED' =>
+        'Authentication is not configured on the server.',
+      'AUTH_INVALID_CREDENTIALS' => 'Invalid username or password.',
+      'FORBIDDEN' => 'You do not have permission to perform this action.',
+      'ADMIN_INVALID_CREDENTIALS' => 'Invalid administrator password.',
+      'ADMIN_LOGIN_RATE_LIMITED' =>
+        'Too many login attempts. Please wait a moment and try again.',
+      'ADMIN_AUTH_NOT_CONFIGURED' =>
+        'Image admin authentication is not configured on the server.',
+      'IMAGE_CSRF_INVALID' =>
+        'Invalid or expired admin session. Please sign in again.',
+      'INTERNAL_ERROR' =>
+        'An unexpected server error occurred. Please try again later.',
+      _ =>
+        message.isNotEmpty
+            ? message
+            : 'An error occurred. Please try again later.',
+    };
+  }
+
+  String? fieldError(String field, {bool isEnglish = false}) {
     for (final detail in details) {
       if (detail.field == field || detail.field.endsWith('.$field')) {
-        return _localizedFieldMessage(field);
+        return _localizedFieldMessage(field, isEnglish: isEnglish);
       }
     }
     return null;
   }
 
-  String _localizedFieldMessage(String field) {
+  String _localizedFieldMessage(String field, {bool isEnglish = false}) {
+    if (isEnglish) {
+      return switch (field) {
+        'sku' => 'SKU is invalid or already exists.',
+        'name' => 'Invalid product name.',
+        'categoryId' => 'Invalid category.',
+        'unitPrice' => 'Invalid unit price.',
+        'reorderLevel' => 'Invalid reorder level.',
+        'description' => 'Invalid description.',
+        'quantity' => 'Invalid quantity.',
+        'type' => 'Invalid transaction type.',
+        'note' => 'Invalid note.',
+        _ => 'Invalid value.',
+      };
+    }
+
     return switch (field) {
       'sku' => 'Mã SKU không hợp lệ hoặc đã tồn tại.',
       'name' => 'Tên sản phẩm không hợp lệ.',

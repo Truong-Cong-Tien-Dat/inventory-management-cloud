@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_strings.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/global_refresh_controller.dart';
 import '../../providers/health_provider.dart';
+import '../../widgets/locale_toggle_button.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.location, required this.child});
@@ -20,34 +22,34 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  static const _items = <_NavItem>[
+  List<_NavItem> _buildItems(AppStrings s) => [
     _NavItem(
-      label: 'Tổng quan',
+      label: s.navDashboard,
       icon: Icons.dashboard_outlined,
       selectedIcon: Icons.dashboard_rounded,
       route: '/',
-      subtitle: 'Tình hình tồn kho và hoạt động gần đây',
+      subtitle: s.navDashboardSubtitle,
     ),
     _NavItem(
-      label: 'Sản phẩm',
+      label: s.navProducts,
       icon: Icons.inventory_2_outlined,
       selectedIcon: Icons.inventory_2_rounded,
       route: '/products',
-      subtitle: 'Danh mục sản phẩm và thông tin tồn kho',
+      subtitle: s.navProductsSubtitle,
     ),
     _NavItem(
-      label: 'Kho hàng',
+      label: s.navInventory,
       icon: Icons.swap_vert_rounded,
       selectedIcon: Icons.swap_vert_rounded,
       route: '/inventory',
-      subtitle: 'Nhập xuất kho và lịch sử giao dịch',
+      subtitle: s.navInventorySubtitle,
     ),
     _NavItem(
-      label: 'Danh mục',
+      label: s.navCategories,
       icon: Icons.category_outlined,
       selectedIcon: Icons.category_rounded,
       route: '/categories',
-      subtitle: 'Nhóm sản phẩm đang hoạt động',
+      subtitle: s.navCategoriesSubtitle,
     ),
   ];
 
@@ -70,49 +72,55 @@ class _AppShellState extends State<AppShell> {
     return 0;
   }
 
-  String get _title {
-    if (widget.location.startsWith('/products/')) return 'Chi tiết sản phẩm';
-    return _items[_selectedIndex].label;
+  String _title(AppStrings s, List<_NavItem> items) {
+    if (widget.location.startsWith('/products/')) return s.navProductDetail;
+    return items[_selectedIndex].label;
   }
 
-  String get _subtitle {
+  String _subtitle(AppStrings s, List<_NavItem> items) {
     if (widget.location.startsWith('/products/')) {
-      return 'Thông tin sản phẩm và lịch sử giao dịch kho';
+      return s.navProductDetailSubtitle;
     }
-    return _items[_selectedIndex].subtitle;
+    return items[_selectedIndex].subtitle;
   }
 
-  void _navigate(int index) {
-    final route = _items[index].route;
+  void _navigate(List<_NavItem> items, int index) {
+    final route = items[index].route;
     if (widget.location != route) context.go(route);
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final items = _buildItems(s);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        if (width >= 1024) return _buildDesktop();
-        if (width >= 600) return _buildTablet();
-        return _buildMobile();
+        if (width >= 1024) return _buildDesktop(s, items);
+        if (width >= 600) return _buildTablet(s, items);
+        return _buildMobile(s, items);
       },
     );
   }
 
-  Widget _buildDesktop() {
+  Widget _buildDesktop(AppStrings s, List<_NavItem> items) {
     return Scaffold(
       body: Row(
         children: [
           _Sidebar(
-            items: _items,
+            items: items,
             selectedIndex: _selectedIndex,
-            onSelect: _navigate,
+            onSelect: (index) => _navigate(items, index),
           ),
           const VerticalDivider(width: 1),
           Expanded(
             child: Column(
               children: [
-                _TopBar(title: _title, subtitle: _subtitle),
+                _TopBar(
+                  title: _title(s, items),
+                  subtitle: _subtitle(s, items),
+                ),
                 Expanded(child: widget.child),
               ],
             ),
@@ -122,13 +130,13 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _buildTablet() {
+  Widget _buildTablet(AppStrings s, List<_NavItem> items) {
     return Scaffold(
       body: Row(
         children: [
           NavigationRail(
             selectedIndex: _selectedIndex,
-            onDestinationSelected: _navigate,
+            onDestinationSelected: (index) => _navigate(items, index),
             labelType: NavigationRailLabelType.all,
             groupAlignment: -0.85,
             leading: const Padding(
@@ -136,7 +144,7 @@ class _AppShellState extends State<AppShell> {
               child: _BrandIcon(size: 40),
             ),
             destinations: [
-              for (final item in _items)
+              for (final item in items)
                 NavigationRailDestination(
                   icon: Icon(item.icon),
                   selectedIcon: Icon(item.selectedIcon),
@@ -148,7 +156,11 @@ class _AppShellState extends State<AppShell> {
           Expanded(
             child: Column(
               children: [
-                _TopBar(title: _title, subtitle: _subtitle, compact: true),
+                _TopBar(
+                  title: _title(s, items),
+                  subtitle: _subtitle(s, items),
+                  compact: true,
+                ),
                 Expanded(child: widget.child),
               ],
             ),
@@ -158,19 +170,25 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _buildMobile() {
+  Widget _buildMobile(AppStrings s, List<_NavItem> items) {
     return Scaffold(
       appBar: AppBar(
+        leadingWidth: 42,
+        titleSpacing: 4,
         title: Text(
-          _title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          _title(s, items),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         actions: const [
-          _AdminAuthChip(compact: true),
+          LocaleToggleButton(compact: true),
+          SizedBox(width: 4),
+          _AdminAuthChip(compact: true, mobile: true),
           SizedBox(width: 4),
           _ConnectionChip(compact: true, iconOnly: true),
-          _RefreshButton(),
-          SizedBox(width: 4),
+          _RefreshButton(compact: true),
+          SizedBox(width: 2),
         ],
       ),
       drawer: Drawer(
@@ -184,13 +202,13 @@ class _AppShellState extends State<AppShell> {
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                   children: [
                     const _NavSectionLabel(),
-                    for (var index = 0; index < _items.length; index++)
+                    for (var index = 0; index < items.length; index++)
                       _SidebarItem(
-                        item: _items[index],
+                        item: items[index],
                         selected: index == _selectedIndex,
                         onTap: () {
                           Navigator.of(context).pop();
-                          _navigate(index);
+                          _navigate(items, index);
                         },
                       ),
                   ],
@@ -272,6 +290,7 @@ class _Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       child: Row(
@@ -283,7 +302,7 @@ class _Brand extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Kho Thông Minh',
+                  s.appName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -292,9 +311,12 @@ class _Brand extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Text(
-                  'Quản lý kho hàng',
-                  style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                Text(
+                  s.appSubtitle,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -344,11 +366,12 @@ class _NavSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(12, 8, 12, 8),
+    final s = AppStrings.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Text(
-        'ĐIỀU HƯỚNG',
-        style: TextStyle(
+        s.navSectionLabel,
+        style: const TextStyle(
           fontSize: 10,
           letterSpacing: 1.1,
           fontWeight: FontWeight.w700,
@@ -426,6 +449,7 @@ class _SidebarFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
+    final s = AppStrings.of(context);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -452,7 +476,7 @@ class _SidebarFooter extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      user.fullName,
+                      s.userDisplayName(user.fullName),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -465,7 +489,7 @@ class _SidebarFooter extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                user.isAdmin ? 'Quyền: Admin (Toàn quyền)' : 'Quyền: Nhân viên kho',
+                user.isAdmin ? s.roleFooterAdmin : s.roleFooterStaff,
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
@@ -474,16 +498,23 @@ class _SidebarFooter extends StatelessWidget {
               ),
               const Divider(height: 16),
             ],
-            const Row(
+            Row(
               children: [
-                Icon(Icons.storage_rounded, size: 14, color: AppColors.primary),
-                SizedBox(width: 6),
+                const Icon(
+                  Icons.storage_rounded,
+                  size: 14,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Dữ liệu trực tiếp',
+                    s.liveData,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -548,6 +579,8 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
+          const LocaleToggleButton(),
+          const SizedBox(width: 8),
           _AdminAuthChip(compact: compact),
           const SizedBox(width: 6),
           const _ConnectionChip(),
@@ -560,25 +593,35 @@ class _TopBar extends StatelessWidget {
 }
 
 class _RefreshButton extends StatelessWidget {
-  const _RefreshButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'Làm mới dữ liệu',
-      onPressed: () => context.read<GlobalRefreshController>().refresh(),
-      icon: const Icon(Icons.refresh_rounded, size: 20),
-    );
-  }
-}
-
-class _AdminAuthChip extends StatelessWidget {
-  const _AdminAuthChip({this.compact = false});
+  const _RefreshButton({this.compact = false});
 
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return IconButton(
+      tooltip: s.refreshTooltip,
+      padding: compact ? EdgeInsets.zero : null,
+      constraints: compact
+          ? const BoxConstraints.tightFor(width: 32, height: 32)
+          : null,
+      visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
+      onPressed: () => context.read<GlobalRefreshController>().refresh(),
+      icon: Icon(Icons.refresh_rounded, size: compact ? 19 : 20),
+    );
+  }
+}
+
+class _AdminAuthChip extends StatelessWidget {
+  const _AdminAuthChip({this.compact = false, this.mobile = false});
+
+  final bool compact;
+  final bool mobile;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Consumer<AuthProvider>(
       builder: (context, auth, _) {
         final user = auth.user;
@@ -588,9 +631,11 @@ class _AdminAuthChip extends StatelessWidget {
 
         final isAdmin = user.isAdmin;
         final roleColor = isAdmin ? AppColors.primary : AppColors.success;
-        final roleLabel = compact
-            ? (isAdmin ? 'Admin' : 'Nhân viên')
-            : '${user.fullName} • ${isAdmin ? 'Admin' : 'Nhân viên'}';
+        final roleLabel = mobile
+            ? (isAdmin ? s.roleAdminShort : s.roleStaffShort)
+            : compact
+            ? (isAdmin ? s.roleAdminShort : s.roleStaffShort)
+            : '${s.userDisplayName(user.fullName)} • ${isAdmin ? s.roleAdminShort : s.roleStaffShortDesktop}';
 
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -598,7 +643,7 @@ class _AdminAuthChip extends StatelessWidget {
             Container(
               key: const Key('shell-user-role-badge'),
               padding: EdgeInsets.symmetric(
-                horizontal: compact ? 8 : 10,
+                horizontal: mobile ? 6 : (compact ? 8 : 10),
                 vertical: 5,
               ),
               decoration: BoxDecoration(
@@ -613,14 +658,14 @@ class _AdminAuthChip extends StatelessWidget {
                     isAdmin
                         ? Icons.admin_panel_settings_outlined
                         : Icons.badge_outlined,
-                    size: 14,
+                    size: mobile ? 13 : 14,
                     color: roleColor,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     roleLabel,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: mobile ? 10.5 : 11,
                       fontWeight: FontWeight.w700,
                       color: roleColor,
                     ),
@@ -628,9 +673,9 @@ class _AdminAuthChip extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 6),
+            SizedBox(width: mobile ? 4 : 6),
             Tooltip(
-              message: 'Đăng xuất tài khoản (${user.username})',
+              message: s.logoutTooltip(user.username),
               child: InkWell(
                 key: const Key('shell-logout-button'),
                 borderRadius: BorderRadius.circular(999),
@@ -642,7 +687,7 @@ class _AdminAuthChip extends StatelessWidget {
                       },
                 child: Container(
                   padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 8 : 10,
+                    horizontal: mobile ? 6 : (compact ? 8 : 10),
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
@@ -652,19 +697,19 @@ class _AdminAuthChip extends StatelessWidget {
                       color: AppColors.danger.withValues(alpha: 0.28),
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.logout_rounded,
-                        size: 14,
+                        size: mobile ? 13 : 14,
                         color: AppColors.danger,
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 3),
                       Text(
-                        'Đăng xuất',
+                        mobile ? s.logoutCompact : s.logout,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: mobile ? 10.5 : 11,
                           fontWeight: FontWeight.w700,
                           color: AppColors.danger,
                         ),
@@ -689,6 +734,7 @@ class _ConnectionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Consumer<HealthProvider>(
       builder: (context, health, _) {
         final online = health.online;
@@ -700,28 +746,28 @@ class _ConnectionChip extends StatelessWidget {
             ? AppColors.danger
             : AppColors.textMuted;
         final label = health.checking
-            ? 'Đang kiểm tra'
+            ? s.apiChecking
             : online == true
-            ? 'API trực tuyến'
+            ? s.apiOnline
             : online == false
-            ? 'Mất kết nối'
-            : 'Chưa kiểm tra';
+            ? s.apiOffline
+            : s.apiNotChecked;
         final shortLabel = health.checking
             ? '...'
             : online == true
-            ? 'API'
+            ? s.apiShortOnline
             : online == false
-            ? 'Lỗi'
-            : 'API';
+            ? s.apiShortOffline
+            : s.apiShortOnline;
 
         return Tooltip(
-          message: 'Nhấn để kiểm tra lại kết nối API',
+          message: s.apiCheckTooltip,
           child: InkWell(
             borderRadius: BorderRadius.circular(999),
             onTap: health.checking ? null : health.check,
             child: Container(
               padding: EdgeInsets.symmetric(
-                horizontal: compact ? 8 : 10,
+                horizontal: iconOnly ? 6 : (compact ? 8 : 10),
                 vertical: 6,
               ),
               decoration: BoxDecoration(

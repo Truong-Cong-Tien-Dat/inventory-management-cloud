@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/utils/formatters.dart';
+import '../l10n/app_strings.dart';
 import '../models/inventory_transaction.dart';
 import 'type_badge.dart';
 
@@ -17,6 +18,7 @@ class TransactionTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < 760) {
@@ -48,11 +50,11 @@ class TransactionTable extends StatelessWidget {
               horizontalInside: BorderSide(color: AppColors.border),
             ),
             columns: [
-              const DataColumn(label: Text('Thời gian')),
-              if (showProduct) const DataColumn(label: Text('Sản phẩm')),
-              const DataColumn(label: Text('Loại')),
-              const DataColumn(label: Text('Số lượng')),
-              const DataColumn(label: Text('Ghi chú')),
+              DataColumn(label: Text(s.colTime)),
+              if (showProduct) DataColumn(label: Text(s.colProduct)),
+              DataColumn(label: Text(s.colType)),
+              DataColumn(label: Text(s.colQuantity)),
+              DataColumn(label: Text(s.colNote)),
             ],
             rows: transactions.map((transaction) {
               return DataRow(
@@ -141,6 +143,7 @@ class TransactionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       child: Row(
@@ -176,7 +179,9 @@ class TransactionCard extends StatelessWidget {
                       child: Text(
                         showProduct
                             ? transaction.productName
-                            : transaction.type.label,
+                            : s.transactionTypeLabel(
+                                transaction.type.isStockIn,
+                              ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600),

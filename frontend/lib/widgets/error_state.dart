@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../l10n/app_strings.dart';
 
 class ErrorState extends StatelessWidget {
   const ErrorState({
@@ -16,6 +17,7 @@ class ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Center(
       child: Padding(
         padding: EdgeInsets.all(compact ? 20 : 40),
@@ -37,7 +39,7 @@ class ErrorState extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              'Không thể tải dữ liệu',
+              s.loadErrorTitle,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium,
             ),
@@ -55,7 +57,7 @@ class ErrorState extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Thử lại'),
+                label: Text(s.retry),
               ),
             ],
           ],

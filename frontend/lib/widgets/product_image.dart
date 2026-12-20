@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/utils/product_image_url.dart';
+import '../l10n/app_strings.dart';
 
 typedef ProductImageProviderBuilder = ImageProvider Function(String url);
 
@@ -40,6 +41,7 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final radius = BorderRadius.circular(borderRadius);
 
     if (!_hasImage) {
@@ -49,7 +51,7 @@ class ProductImage extends StatelessWidget {
         height: height,
         borderRadius: radius,
         icon: Icons.image_outlined,
-        tooltip: 'Chưa có ảnh',
+        tooltip: s.noImageTooltip,
       );
     }
 
@@ -62,7 +64,7 @@ class ProductImage extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
-        semanticLabel: 'Ảnh sản phẩm',
+        semanticLabel: s.imageSemanticLabel,
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
           return Container(
@@ -84,7 +86,7 @@ class ProductImage extends StatelessWidget {
             height: height,
             borderRadius: radius,
             icon: Icons.broken_image_outlined,
-            tooltip: 'Không tải được ảnh',
+            tooltip: s.imageBrokenTooltip,
           );
         },
       ),

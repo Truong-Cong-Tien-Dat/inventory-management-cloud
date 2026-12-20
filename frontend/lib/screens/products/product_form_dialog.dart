@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/image_validation.dart';
 import '../../core/utils/validators.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/category.dart';
 import '../../models/picked_image.dart';
 import '../../models/product.dart';
@@ -38,17 +39,15 @@ class ProductFormResult {
 
   bool get hasImageFailure => imageOutcome == ProductImageOutcome.failed;
 
-  String message({required bool created}) {
-    final base = created ? 'Đã tạo sản phẩm mới.' : 'Đã cập nhật sản phẩm.';
-    return switch (imageOutcome) {
-      ProductImageOutcome.uploaded => '$base Ảnh sản phẩm đã được tải lên.',
-      ProductImageOutcome.removed => '$base Ảnh sản phẩm đã được xóa.',
-      ProductImageOutcome.previewOnly =>
-        '$base Ảnh chỉ được xem trước và chưa được tải lên vì tính năng quản lý ảnh đang tắt.',
-      ProductImageOutcome.failed =>
-        '$base Tuy nhiên ảnh chưa được cập nhật: ${imageError ?? 'lỗi không xác định'}',
-      ProductImageOutcome.none => base,
-    };
+  String message({required bool created}) =>
+      localizedMessage(AppStrings.vi, created: created);
+
+  String localizedMessage(AppStrings s, {required bool created}) {
+    return s.productSavedMessage(
+      created: created,
+      outcome: imageOutcome.name,
+      imageError: imageError,
+    );
   }
 }
 
@@ -96,7 +95,8 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   String? _imageError;
   late final ProductImagePicker _pickImage;
 
-  bool get _isEditing => widget.product != null || _savedAfterImageFailure != null;
+  bool get _isEditing =>
+      widget.product != null || _savedAfterImageFailure != null;
 
   @override
   void initState() {
@@ -139,6 +139,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   }
 
   Future<void> _pickImageFile() async {
+    final s = AppStrings.read(context);
     setState(() => _imageError = null);
     try {
       final picked = await _pickImage();
@@ -149,12 +150,12 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
       });
     } on ImageValidationFailure catch (error) {
       if (!mounted) return;
-      setState(() => _imageError = error.message);
+      setState(
+        () => _imageError = error.localizedMessage(isEnglish: s.isEnglish),
+      );
     } catch (_) {
       if (!mounted) return;
-      setState(
-        () => _imageError = 'Không thể đọc tệp ảnh đã chọn. Vui lòng thử lại.',
-      );
+      setState(() => _imageError = s.readImageError);
     }
   }
 
@@ -162,6 +163,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     ProductService service,
     int productId,
     bool mutationsEnabled,
+    AppStrings s,
   ) async {
     if (_pickedImage == null && !_removeExistingImage) {
       return (ProductImageOutcome.none, null);
@@ -189,16 +191,17 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
           mounted) {
         await context.read<HealthProvider>().check();
       }
-      return (ProductImageOutcome.failed, error.userMessage);
-    } catch (_) {
       return (
         ProductImageOutcome.failed,
-        'Không thể cập nhật ảnh sản phẩm. Vui lòng thử lại.',
+        error.localizedMessage(isEnglish: s.isEnglish),
       );
+    } catch (_) {
+      return (ProductImageOutcome.failed, s.updateImageError);
     }
   }
 
   Future<void> _submit() async {
+    final s = AppStrings.read(context);
     setState(() {
       _serverError = null;
       _skuError = null;
@@ -208,7 +211,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
 
     final formValid = _formKey.currentState?.validate() ?? false;
     if (_categoryId == null) {
-      setState(() => _categoryError = 'Vui lòng chọn danh mục.');
+      setState(() => _categoryError = s.categoryRequiredError);
       return;
     }
     if (!formValid) return;
@@ -232,13 +235,16 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
           ? await service.update(existing.id, input)
           : await service.create(input);
 
-      if (mounted && mutationsEnabled && (_pickedImage != null || _removeExistingImage)) {
+      if (mounted &&
+          mutationsEnabled &&
+          (_pickedImage != null || _removeExistingImage)) {
         setState(() => _uploadingImage = true);
       }
       final (imageOutcome, imageError) = await _applyImageChange(
         service,
         saved.id,
         mutationsEnabled,
+        s,
       );
       if (!mounted) return;
       if (imageOutcome == ProductImageOutcome.failed) {
@@ -246,8 +252,9 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
           _savedAfterImageFailure = saved;
           _retryingImage = true;
           _uploadingImage = false;
-          _serverError =
-              'Sản phẩm đã được lưu, nhưng ảnh chưa được lưu: ${imageError ?? 'lỗi không xác định'}. Bấm “Thử lưu ảnh lại” để thử lại mà không tạo sản phẩm mới.';
+          _serverError = s.partialSaveError(
+            imageError ?? (s.isEnglish ? 'unknown error' : 'lỗi không xác định'),
+          );
         });
         return;
       }
@@ -261,21 +268,23 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
+        final msg = error.localizedMessage(isEnglish: s.isEnglish);
         if (error.code == 'DUPLICATE_SKU') {
-          _skuError = error.userMessage;
+          _skuError = msg;
         } else if (error.code == 'CATEGORY_NOT_FOUND') {
-          _categoryError = error.userMessage;
+          _categoryError = msg;
         } else {
-          _skuError = error.fieldError('sku');
-          _categoryError = error.fieldError('categoryId');
-          _serverError = error.userMessage;
+          _skuError = error.fieldError('sku', isEnglish: s.isEnglish);
+          _categoryError = error.fieldError(
+            'categoryId',
+            isEnglish: s.isEnglish,
+          );
+          _serverError = msg;
         }
       });
     } catch (_) {
       if (!mounted) return;
-      setState(
-        () => _serverError = 'Không thể lưu sản phẩm. Vui lòng thử lại.',
-      );
+      setState(() => _serverError = s.saveProductError);
     } finally {
       if (mounted) {
         setState(() {
@@ -290,6 +299,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   Widget build(BuildContext context) {
     final categoryProvider = context.watch<CategoryProvider>();
     final health = context.watch<HealthProvider>();
+    final s = AppStrings.of(context);
     final mutationsEnabled = health.imageUploadEnabled;
     final categories = categoryProvider.categories;
     final noCategories = !categoryProvider.loading && categories.isEmpty;
@@ -330,21 +340,21 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _isEditing ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm',
+                            _isEditing ? s.editProductTitle : s.addProduct,
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const SizedBox(height: 2),
                           Text(
                             _isEditing
-                                ? 'Cập nhật thông tin sản phẩm. Tồn kho chỉ thay đổi qua giao dịch kho.'
-                                : 'Tạo sản phẩm mới. Tồn kho ban đầu luôn là 0.',
+                                ? s.editProductSubtitle
+                                : s.addProductSubtitle,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Đóng',
+                      tooltip: s.close,
                       onPressed: _submitting
                           ? null
                           : () => Navigator.of(context).pop(false),
@@ -376,10 +386,10 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                           size: 20,
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Chưa có danh mục. Vui lòng tạo danh mục trước khi thêm sản phẩm.',
-                            style: TextStyle(fontSize: 12),
+                            s.noCategoriesWarning,
+                            style: const TextStyle(fontSize: 12),
                           ),
                         ),
                         TextButton(
@@ -387,7 +397,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                             Navigator.of(context).pop(false);
                             context.go('/categories');
                           },
-                          child: const Text('Tạo danh mục'),
+                          child: Text(s.createCategory),
                         ),
                       ],
                     ),
@@ -428,19 +438,21 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                         if (_skuError != null) setState(() => _skuError = null);
                       },
                       validator: (value) =>
-                          _skuError ?? AppValidators.sku(value),
-                      decoration: const InputDecoration(
-                        labelText: 'Mã SKU *',
-                        hintText: 'VD: SP-001',
+                          _skuError ??
+                          AppValidators.sku(value, isEnglish: s.isEnglish),
+                      decoration: InputDecoration(
+                        labelText: s.skuRequiredLabel,
+                        hintText: s.skuHint,
                       ),
                     );
                     final nameField = TextFormField(
                       controller: _nameController,
                       enabled: !_submitting,
-                      validator: AppValidators.name,
-                      decoration: const InputDecoration(
-                        labelText: 'Tên sản phẩm *',
-                        hintText: 'VD: Áo thun cotton',
+                      validator: (value) =>
+                          AppValidators.name(value, isEnglish: s.isEnglish),
+                      decoration: InputDecoration(
+                        labelText: s.productNameRequiredLabel,
+                        hintText: s.productNameHint,
                       ),
                     );
 
@@ -465,39 +477,41 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(child: _categoryField(categories)),
+                              Expanded(child: _categoryField(categories, s)),
                               const SizedBox(width: 14),
-                              Expanded(child: _reorderField()),
+                              Expanded(child: _reorderField(s)),
                             ],
                           )
                         else ...[
-                          _categoryField(categories),
+                          _categoryField(categories, s),
                           const SizedBox(height: 14),
-                          _reorderField(),
+                          _reorderField(s),
                         ],
                         const SizedBox(height: 14),
                         if (twoColumns)
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(child: _priceField()),
+                              Expanded(child: _priceField(s)),
                               const SizedBox(width: 14),
                               const Expanded(child: SizedBox()),
                             ],
                           )
                         else
-                          _priceField(),
+                          _priceField(s),
                         const SizedBox(height: 14),
                         TextFormField(
                           controller: _descriptionController,
                           enabled: !_submitting,
                           maxLines: 4,
                           maxLength: 2000,
-                          validator: AppValidators.description,
-                          decoration: const InputDecoration(
-                            labelText: 'Mô tả',
-                            hintText:
-                                'Thông tin thêm về sản phẩm (không bắt buộc)',
+                          validator: (value) => AppValidators.description(
+                            value,
+                            isEnglish: s.isEnglish,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: s.descriptionLabel,
+                            hintText: s.descriptionHint,
                             alignLabelWithHint: true,
                           ),
                         ),
@@ -546,7 +560,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                       onPressed: _submitting
                           ? null
                           : () => Navigator.of(context).pop(false),
-                      child: const Text('Hủy'),
+                      child: Text(s.cancel),
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
@@ -561,9 +575,13 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                               ),
                             )
                           : const Icon(Icons.save_outlined, size: 18),
-                      label: Text(_retryingImage
-                          ? 'Thử lưu ảnh lại'
-                          : _isEditing ? 'Lưu thay đổi' : 'Tạo sản phẩm'),
+                      label: Text(
+                        _retryingImage
+                            ? s.retrySaveImage
+                            : _isEditing
+                            ? s.saveChanges
+                            : s.createProduct,
+                      ),
                     ),
                   ],
                 ),
@@ -575,7 +593,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     );
   }
 
-  Widget _categoryField(List<Category> categories) {
+  Widget _categoryField(List<Category> categories, AppStrings s) {
     final hasSelectedCategory = categories.any(
       (category) => category.id == _categoryId,
     );
@@ -584,7 +602,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
       initialValue: hasSelectedCategory ? _categoryId : null,
       isExpanded: true,
       decoration: InputDecoration(
-        labelText: 'Danh mục *',
+        labelText: s.categoryRequiredLabel,
         errorText: _categoryError,
       ),
       items: [
@@ -592,7 +610,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
           DropdownMenuItem<int>(
             value: category.id,
             child: Text(
-              category.name,
+              s.categoryDisplayName(category.name),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -606,34 +624,36 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                 _categoryError = null;
               });
             },
-      validator: (value) => value == null ? 'Vui lòng chọn danh mục.' : null,
+      validator: (value) => value == null ? s.categoryRequiredError : null,
     );
   }
 
-  Widget _reorderField() {
+  Widget _reorderField(AppStrings s) {
     return TextFormField(
       controller: _reorderController,
       enabled: !_submitting,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      validator: AppValidators.reorderLevel,
-      decoration: const InputDecoration(
-        labelText: 'Mức tồn kho tối thiểu *',
-        hintText: 'VD: 10',
+      validator: (value) =>
+          AppValidators.reorderLevel(value, isEnglish: s.isEnglish),
+      decoration: InputDecoration(
+        labelText: s.reorderRequiredLabel,
+        hintText: s.reorderHint,
       ),
     );
   }
 
-  Widget _priceField() {
+  Widget _priceField(AppStrings s) {
     return TextFormField(
       controller: _priceController,
       enabled: !_submitting,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      validator: AppValidators.unitPrice,
-      decoration: const InputDecoration(
-        labelText: 'Đơn giá (VND) *',
-        hintText: 'VD: 250000',
+      validator: (value) =>
+          AppValidators.unitPrice(value, isEnglish: s.isEnglish),
+      decoration: InputDecoration(
+        labelText: s.priceRequiredLabel,
+        hintText: s.priceHint,
       ),
     );
   }

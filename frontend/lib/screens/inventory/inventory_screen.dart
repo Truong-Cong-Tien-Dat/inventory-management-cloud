@@ -6,6 +6,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/transaction_type.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/inventory_provider.dart';
@@ -76,9 +77,10 @@ class _InventoryScreenState extends State<InventoryScreen>
   }
 
   Future<void> _submit(InventoryProvider provider) async {
+    final s = AppStrings.read(context);
     setState(() {
       _productError = _selectedProductId == null
-          ? 'Vui lòng chọn sản phẩm.'
+          ? s.selectProductRequired
           : null;
       _formError = null;
     });
@@ -88,15 +90,17 @@ class _InventoryScreenState extends State<InventoryScreen>
 
     final product = provider.productById(_selectedProductId);
     if (product == null) {
-      setState(() => _productError = 'Sản phẩm đã chọn không còn hoạt động.');
+      setState(() => _productError = s.selectedProductInactive);
       return;
     }
 
     final quantity = int.parse(_quantityController.text.trim());
     if (_type == TransactionType.stockOut && quantity > product.quantity) {
       setState(() {
-        _formError =
-            'Số lượng xuất (${AppFormatters.number(quantity)}) vượt quá tồn kho hiện tại (${AppFormatters.number(product.quantity)}).';
+        _formError = s.stockOutExceeds(
+          AppFormatters.number(quantity),
+          AppFormatters.number(product.quantity),
+        );
       });
       return;
     }
@@ -115,8 +119,11 @@ class _InventoryScreenState extends State<InventoryScreen>
       final isIn = result.transaction.type.isStockIn;
       showAppSnackBar(
         context,
-        'Đã ${isIn ? 'nhập' : 'xuất'} ${AppFormatters.number(result.transaction.quantity)} '
-        'sản phẩm "${product.name}".',
+        s.stockMovedSuccess(
+          isIn,
+          AppFormatters.number(result.transaction.quantity),
+          product.name,
+        ),
         isSuccess: true,
       );
       _quantityController.clear();
@@ -133,7 +140,9 @@ class _InventoryScreenState extends State<InventoryScreen>
       }
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() => _formError = error.userMessage);
+      setState(
+        () => _formError = error.localizedMessage(isEnglish: s.isEnglish),
+      );
       if (error.code == 'INSUFFICIENT_STOCK' ||
           error.code == 'PRODUCT_INACTIVE') {
         await provider.loadProducts();
@@ -141,9 +150,7 @@ class _InventoryScreenState extends State<InventoryScreen>
       }
     } catch (_) {
       if (!mounted) return;
-      setState(
-        () => _formError = 'Không thể thực hiện giao dịch. Vui lòng thử lại.',
-      );
+      setState(() => _formError = s.transactionError);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -152,6 +159,7 @@ class _InventoryScreenState extends State<InventoryScreen>
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<InventoryProvider>();
+    final s = AppStrings.of(context);
     final compact = MediaQuery.sizeOf(context).width < 700;
 
     return SingleChildScrollView(
@@ -163,8 +171,8 @@ class _InventoryScreenState extends State<InventoryScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PageHeader(
-                title: 'Kho hàng',
-                subtitle: 'Thực hiện nhập kho, xuất kho và tra cứu lịch sử giao dịch.',
+                title: s.navInventory,
+                subtitle: s.inventorySubtitle,
                 actions: [
                   OutlinedButton.icon(
                     onPressed:
@@ -172,7 +180,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                         ? null
                         : provider.refresh,
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('Làm mới'),
+                    label: Text(s.refresh),
                   ),
                 ],
               ),
@@ -262,14 +270,15 @@ class _StockFormCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final selectedProduct = provider.productById(selectedProductId);
     final isStockOut = type == TransactionType.stockOut;
 
     return SectionCard(
-      title: 'Tạo giao dịch kho',
-      subtitle: 'Tồn kho chỉ thay đổi thông qua giao dịch nhập hoặc xuất.',
+      title: s.createTransactionTitle,
+      subtitle: s.createTransactionSubtitle,
       child: provider.loadingProducts && provider.products.isEmpty
-          ? const LoadingState(message: 'Đang tải sản phẩm...')
+          ? LoadingState(message: s.loadingProducts)
           : provider.productsError != null && provider.products.isEmpty
           ? ErrorState(
               message: provider.productsError!,
@@ -277,10 +286,10 @@ class _StockFormCard extends StatelessWidget {
               compact: true,
             )
           : provider.products.isEmpty
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.inventory_2_outlined,
-              title: 'Chưa có sản phẩm',
-              message: 'Cần có sản phẩm đang hoạt động trước khi thực hiện nhập/xuất kho.',
+              title: s.noProductsTitle,
+              message: s.noProductsForInventory,
             )
           : Form(
               key: formKey,
@@ -296,16 +305,16 @@ class _StockFormCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   SegmentedButton<TransactionType>(
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: TransactionType.stockIn,
-                        label: Text('Nhập kho'),
-                        icon: Icon(Icons.add_rounded),
+                        label: Text(s.stockIn),
+                        icon: const Icon(Icons.add_rounded),
                       ),
                       ButtonSegment(
                         value: TransactionType.stockOut,
-                        label: Text('Xuất kho'),
-                        icon: Icon(Icons.remove_rounded),
+                        label: Text(s.stockOut),
+                        icon: const Icon(Icons.remove_rounded),
                       ),
                     ],
                     selected: {type},
@@ -342,10 +351,10 @@ class _StockFormCard extends StatelessWidget {
                                 : AppColors.success,
                           ),
                           const SizedBox(width: 8),
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              'Tồn kho hiện tại',
-                              style: TextStyle(fontSize: 12),
+                              s.currentStockLabel,
+                              style: const TextStyle(fontSize: 12),
                             ),
                           ),
                           Text(
@@ -370,10 +379,11 @@ class _StockFormCard extends StatelessWidget {
                     enabled: !submitting,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    validator: AppValidators.quantity,
-                    decoration: const InputDecoration(
-                      labelText: 'Số lượng *',
-                      hintText: 'Nhập số lượng',
+                    validator: (value) =>
+                        AppValidators.quantity(value, isEnglish: s.isEnglish),
+                    decoration: InputDecoration(
+                      labelText: s.quantityRequiredLabel,
+                      hintText: s.quantityHint,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -382,10 +392,11 @@ class _StockFormCard extends StatelessWidget {
                     enabled: !submitting,
                     maxLines: 3,
                     maxLength: 500,
-                    validator: AppValidators.note,
-                    decoration: const InputDecoration(
-                      labelText: 'Ghi chú',
-                      hintText: 'Ví dụ: Nhập hàng từ nhà cung cấp',
+                    validator: (value) =>
+                        AppValidators.note(value, isEnglish: s.isEnglish),
+                    decoration: InputDecoration(
+                      labelText: s.noteLabel,
+                      hintText: s.noteHint,
                       alignLabelWithHint: true,
                     ),
                   ),
@@ -446,7 +457,7 @@ class _StockFormCard extends StatelessWidget {
                             size: 18,
                           ),
                     label: Text(
-                      isStockOut ? 'Xác nhận xuất kho' : 'Xác nhận nhập kho',
+                      isStockOut ? s.confirmStockOut : s.confirmStockIn,
                     ),
                   ),
                 ],
@@ -463,6 +474,7 @@ class _HistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final hasFilters =
         provider.filterProductId != null || provider.filterType != null;
     final filterProductValue =
@@ -473,8 +485,8 @@ class _HistoryCard extends StatelessWidget {
         : null;
 
     return SectionCard(
-      title: 'Lịch sử giao dịch',
-      subtitle: 'Theo dõi toàn bộ hoạt động nhập xuất kho.',
+      title: s.historyTitle,
+      subtitle: s.historySubtitle,
       flush: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -497,13 +509,13 @@ class _HistoryCard extends StatelessWidget {
                         ),
                         initialValue: filterProductValue,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Lọc theo sản phẩm',
+                        decoration: InputDecoration(
+                          labelText: s.filterByProduct,
                         ),
                         items: [
-                          const DropdownMenuItem<int?>(
+                          DropdownMenuItem<int?>(
                             value: null,
-                            child: Text('Tất cả sản phẩm'),
+                            child: Text(s.allProducts),
                           ),
                           for (final product in provider.products)
                             DropdownMenuItem<int?>(
@@ -521,24 +533,26 @@ class _HistoryCard extends StatelessWidget {
                     SizedBox(
                       width: compact ? constraints.maxWidth : 175,
                       child: DropdownButtonFormField<TransactionType?>(
-                        key: ValueKey(provider.filterType),
+                        key: ValueKey(
+                          '${provider.filterType}-${s.languageCode}',
+                        ),
                         initialValue: provider.filterType,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Loại giao dịch',
+                        decoration: InputDecoration(
+                          labelText: s.transactionTypeFilter,
                         ),
-                        items: const [
+                        items: [
                           DropdownMenuItem<TransactionType?>(
                             value: null,
-                            child: Text('Tất cả loại'),
+                            child: Text(s.allTypes),
                           ),
                           DropdownMenuItem<TransactionType?>(
                             value: TransactionType.stockIn,
-                            child: Text('Nhập kho'),
+                            child: Text(s.stockIn),
                           ),
                           DropdownMenuItem<TransactionType?>(
                             value: TransactionType.stockOut,
-                            child: Text('Xuất kho'),
+                            child: Text(s.stockOut),
                           ),
                         ],
                         onChanged: provider.setFilterType,
@@ -551,7 +565,7 @@ class _HistoryCard extends StatelessWidget {
                           Icons.filter_alt_off_outlined,
                           size: 17,
                         ),
-                        label: const Text('Xóa bộ lọc'),
+                        label: Text(s.clearFilters),
                       ),
                   ],
                 );
@@ -573,8 +587,9 @@ class _HistoryResults extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     if (provider.loadingHistory && provider.transactions.isEmpty) {
-      return const LoadingState(message: 'Đang tải lịch sử giao dịch...');
+      return LoadingState(message: s.loadingHistory);
     }
     if (provider.historyError != null && provider.transactions.isEmpty) {
       return ErrorState(
@@ -585,11 +600,11 @@ class _HistoryResults extends StatelessWidget {
     if (provider.transactions.isEmpty) {
       return EmptyState(
         icon: Icons.receipt_long_outlined,
-        title: 'Chưa có giao dịch phù hợp',
-        message: 'Thử thay đổi bộ lọc hoặc thực hiện giao dịch nhập/xuất kho đầu tiên.',
+        title: s.noMatchingTransactionsTitle,
+        message: s.noMatchingTransactionsMessage,
         actionLabel:
             provider.filterProductId != null || provider.filterType != null
-            ? 'Xóa bộ lọc'
+            ? s.clearFilters
             : null,
         onAction:
             provider.filterProductId != null || provider.filterType != null
@@ -630,6 +645,7 @@ class _InlineErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Container(
       margin: const EdgeInsets.all(12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -652,7 +668,7 @@ class _InlineErrorBanner extends StatelessWidget {
               style: const TextStyle(color: AppColors.danger, fontSize: 12),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+          TextButton(onPressed: onRetry, child: Text(s.retry)),
         ],
       ),
     );

@@ -35,41 +35,36 @@ class MonthlyChartsSection extends StatelessWidget {
       key: sectionKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 10,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.chartsTitle,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.chartsTitle,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    s.chartsSubtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
-                    ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  s.chartsSubtitle,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textMuted,
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            SegmentedButton<int>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: 3, label: Text(s.monthsOption(3))),
-                ButtonSegment(value: 6, label: Text(s.monthsOption(6))),
-                ButtonSegment(value: 12, label: Text(s.monthsOption(12))),
+                ),
               ],
-              selected: {selectedMonths},
-              onSelectionChanged: loading
-                  ? null
-                  : (selection) => onMonthsChanged(selection.first),
+            ),
+            _MonthsPillSelector(
+              selectedMonths: selectedMonths,
+              loading: loading,
+              onChanged: onMonthsChanged,
             ),
           ],
         ),
@@ -95,7 +90,7 @@ class MonthlyChartsSection extends StatelessWidget {
         else if (stats == null && loading)
           const SectionCard(
             child: SizedBox(
-              height: 180,
+              height: 220,
               child: Center(child: CircularProgressIndicator()),
             ),
           )
@@ -110,11 +105,11 @@ class MonthlyChartsSection extends StatelessWidget {
                   items: [
                     _LegendItem(
                       label: s.legendStockIn,
-                      color: AppColors.success,
+                      color: AppColors.primary,
                     ),
                     _LegendItem(
                       label: s.legendStockOut,
-                      color: AppColors.warning,
+                      color: AppColors.secondary,
                     ),
                   ],
                 ),
@@ -130,7 +125,7 @@ class MonthlyChartsSection extends StatelessWidget {
                   items: [
                     _LegendItem(
                       label: s.legendRevenue,
-                      color: AppColors.primary,
+                      gradient: AppColors.chartRevenueGradient,
                     ),
                   ],
                 ),
@@ -166,11 +161,87 @@ class MonthlyChartsSection extends StatelessWidget {
   }
 }
 
-class _LegendItem {
-  const _LegendItem({required this.label, required this.color});
+class _MonthsPillSelector extends StatelessWidget {
+  const _MonthsPillSelector({
+    required this.selectedMonths,
+    required this.loading,
+    required this.onChanged,
+  });
+
+  final int selectedMonths;
+  final bool loading;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final count in const [3, 6, 12])
+            _MonthPill(
+              label: s.monthsOption(count),
+              selected: selectedMonths == count,
+              onTap: loading ? null : () => onChanged(count),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthPill extends StatelessWidget {
+  const _MonthPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
-  final Color color;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LegendItem {
+  const _LegendItem({required this.label, this.color, this.gradient});
+
+  final String label;
+  final Color? color;
+  final Gradient? gradient;
 }
 
 class _LegendRow extends StatelessWidget {
@@ -182,6 +253,7 @@ class _LegendRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Wrap(
       spacing: 12,
+      runSpacing: 6,
       children: [
         for (final item in items)
           Row(
@@ -191,15 +263,16 @@ class _LegendRow extends StatelessWidget {
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: item.color,
+                  color: item.gradient == null ? item.color : null,
+                  gradient: item.gradient,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
-              const SizedBox(width: 5),
+              const SizedBox(width: 6),
               Text(
                 item.label,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
                 ),
@@ -207,6 +280,88 @@ class _LegendRow extends StatelessWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+class _ChartGridFrame extends StatelessWidget {
+  const _ChartGridFrame({
+    required this.child,
+    required this.yAxisLabels,
+    this.barAreaHeight = 160,
+    this.yAxisWidth = 44,
+  });
+
+  final Widget child;
+  final List<String> yAxisLabels;
+  final double barAreaHeight;
+  final double yAxisWidth;
+
+  static const double _topLabelSpace = 32;
+  static const double _bottomLabelSpace = 34;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: _topLabelSpace + barAreaHeight + _bottomLabelSpace,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: yAxisWidth,
+            child: Padding(
+              padding: const EdgeInsets.only(
+                top: _topLabelSpace - 7,
+                bottom: _bottomLabelSpace - 7,
+                right: 8,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final label in yAxisLabels)
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned(
+                  top: _topLabelSpace,
+                  left: 0,
+                  right: 0,
+                  height: barAreaHeight,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: List.generate(
+                      yAxisLabels.length,
+                      (index) => Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: index == yAxisLabels.length - 1
+                            ? AppColors.border
+                            : AppColors.chartGrid,
+                      ),
+                    ),
+                  ),
+                ),
+                child,
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -221,22 +376,28 @@ class _MovementsBarChart extends StatelessWidget {
     final s = AppStrings.of(context);
     if (items.isEmpty) {
       return SizedBox(
-        height: 180,
+        height: 200,
         child: Center(child: Text(s.chartNoData)),
       );
     }
 
-    final maxOrders = math.max(
-      1,
-      items.fold<int>(
-        0,
-        (best, item) => math.max(best, math.max(item.inOrders, item.outOrders)),
-      ),
+    final rawMax = items.fold<int>(
+      0,
+      (best, item) => math.max(best, math.max(item.inOrders, item.outOrders)),
     );
-    const maxBarHeight = 148.0;
+    final maxOrders = math.max(1, rawMax);
+    final midLabel = rawMax <= 1
+        ? ''
+        : (maxOrders % 2 == 0
+              ? '${maxOrders ~/ 2}'
+              : (maxOrders / 2).toStringAsFixed(1));
+    const maxBarHeight = 160.0;
+    final barWidth = items.length > 8 ? 10.0 : 18.0;
 
-    return SizedBox(
-      height: 215,
+    return _ChartGridFrame(
+      barAreaHeight: maxBarHeight,
+      yAxisWidth: 28,
+      yAxisLabels: ['$maxOrders', midLabel, '0'],
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -260,31 +421,40 @@ class _MovementsBarChart extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           _BarColumn(
-                            valueLabel: '${item.inOrders}',
+                            valueLabel: item.inOrders > 0
+                                ? '${item.inOrders}'
+                                : null,
+                            isPeak: rawMax > 0 && item.inOrders == rawMax,
                             height: (item.inOrders / maxOrders) * maxBarHeight,
-                            color: AppColors.success,
+                            maxHeight: maxBarHeight,
+                            color: AppColors.primary,
+                            width: barWidth,
                           ),
-                          const SizedBox(width: 4),
+                          SizedBox(width: items.length > 8 ? 3 : 5),
                           _BarColumn(
-                            valueLabel: '${item.outOrders}',
+                            valueLabel: item.outOrders > 0
+                                ? '${item.outOrders}'
+                                : null,
+                            isPeak: rawMax > 0 && item.outOrders == rawMax,
                             height: (item.outOrders / maxOrders) * maxBarHeight,
-                            color: AppColors.warning,
+                            maxHeight: maxBarHeight,
+                            color: AppColors.secondary,
+                            width: barWidth,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      const Divider(height: 1),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 10),
                       Text(
                         item.shortLabelFor(isEnglish: s.isEnglish),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: AppColors.textMuted,
                         ),
                       ),
+                      const SizedBox(height: 8),
                     ],
                   ),
                 ),
@@ -306,19 +476,27 @@ class _RevenueBarChart extends StatelessWidget {
     final s = AppStrings.of(context);
     if (items.isEmpty) {
       return SizedBox(
-        height: 180,
+        height: 200,
         child: Center(child: Text(s.chartNoRevenueData)),
       );
     }
 
-    final maxValue = math.max(
-      1.0,
-      items.fold<double>(0, (best, item) => math.max(best, item.outValue)),
+    final rawMax = items.fold<double>(
+      0,
+      (best, item) => math.max(best, item.outValue),
     );
-    const maxBarHeight = 148.0;
+    final maxValue = math.max(1.0, rawMax);
+    const maxBarHeight = 160.0;
+    final barWidth = items.length > 8 ? 18.0 : 32.0;
 
-    return SizedBox(
-      height: 215,
+    return _ChartGridFrame(
+      barAreaHeight: maxBarHeight,
+      yAxisWidth: 48,
+      yAxisLabels: [
+        rawMax > 0 ? s.compactVnd(rawMax) : '0',
+        rawMax > 0 ? s.compactVnd(rawMax / 2) : '',
+        '0',
+      ],
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -336,24 +514,27 @@ class _RevenueBarChart extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       _BarColumn(
-                        valueLabel: s.compactVnd(item.outValue),
+                        valueLabel: item.outValue > 0
+                            ? s.compactVnd(item.outValue)
+                            : null,
+                        isPeak: rawMax > 0 && item.outValue == rawMax,
                         height: (item.outValue / maxValue) * maxBarHeight,
-                        color: AppColors.primary,
-                        width: 24,
+                        maxHeight: maxBarHeight,
+                        gradient: AppColors.chartRevenueGradient,
+                        width: barWidth,
                       ),
-                      const SizedBox(height: 8),
-                      const Divider(height: 1),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 10),
                       Text(
                         item.shortLabelFor(isEnglish: s.isEnglish),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: AppColors.textMuted,
                         ),
                       ),
+                      const SizedBox(height: 8),
                     ],
                   ),
                 ),
@@ -368,43 +549,75 @@ class _RevenueBarChart extends StatelessWidget {
 class _BarColumn extends StatelessWidget {
   const _BarColumn({
     required this.valueLabel,
+    required this.isPeak,
     required this.height,
-    required this.color,
-    this.width = 14,
+    required this.maxHeight,
+    this.color,
+    this.gradient,
+    required this.width,
   });
 
-  final String valueLabel;
+  final String? valueLabel;
+  final bool isPeak;
   final double height;
-  final Color color;
+  final double maxHeight;
+  final Color? color;
+  final Gradient? gradient;
   final double width;
 
   @override
   Widget build(BuildContext context) {
-    final visibleHeight = height <= 0 ? 3.0 : math.max(6.0, height);
-    final barColor = height <= 0 ? AppColors.border : color;
+    final hasValue = height > 0 && valueLabel != null;
+    final visibleHeight = hasValue ? math.max(8.0, height) : 3.0;
+    final topRadius = Radius.circular(width >= 24 ? 8 : 6);
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Text(
-          valueLabel,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textMuted,
+        if (hasValue)
+          Container(
+            margin: const EdgeInsets.only(bottom: 5),
+            padding: isPeak
+                ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+                : EdgeInsets.zero,
+            decoration: isPeak
+                ? BoxDecoration(
+                    color: AppColors.textPrimary,
+                    borderRadius: BorderRadius.circular(999),
+                  )
+                : null,
+            child: Text(
+              valueLabel!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: isPeak ? 10 : 10.5,
+                fontWeight: isPeak ? FontWeight.w700 : FontWeight.w600,
+                color: isPeak ? Colors.white : AppColors.textMuted,
+                height: 1.15,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
+        SizedBox(
           width: width,
-          height: visibleHeight,
-          decoration: BoxDecoration(
-            color: barColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+          height: maxHeight,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              width: width,
+              height: visibleHeight,
+              decoration: BoxDecoration(
+                color: hasValue
+                    ? (gradient == null ? color : null)
+                    : AppColors.chartZeroBar,
+                gradient: hasValue ? gradient : null,
+                borderRadius: BorderRadius.vertical(
+                  top: hasValue ? topRadius : const Radius.circular(2),
+                ),
+              ),
+            ),
           ),
         ),
       ],

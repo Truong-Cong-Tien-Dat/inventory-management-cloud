@@ -63,6 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (auth.initializing) {
       return Scaffold(
+        backgroundColor: AppColors.background,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -71,7 +72,10 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 14),
               Text(
                 s.loginCheckingSession,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
           ),
@@ -87,217 +91,228 @@ class _LoginScreenState extends State<LoginScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Card(
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    side: const BorderSide(color: AppColors.border),
+                constraints: const BoxConstraints(maxWidth: 432),
+                child: Container(
+                  padding: const EdgeInsets.all(32),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: AppColors.cardShadow,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      AppColors.primary,
-                                      AppColors.secondary,
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(
-                                  Icons.inventory_2_rounded,
-                                  color: Colors.white,
-                                  size: 26,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      s.appName,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      s.loginSubtitle,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.textMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 24),
-                          TextFormField(
-                            key: LoginScreen.usernameFieldKey,
-                            controller: _usernameController,
-                            enabled: !auth.busy,
-                            autofocus: true,
-                            textInputAction: TextInputAction.next,
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return s.loginUsernameRequired;
-                              }
-                              return null;
-                            },
-                            decoration: InputDecoration(
-                              labelText: s.loginUsernameLabel,
-                              hintText: s.loginUsernameHint,
-                              prefixIcon: const Icon(
-                                Icons.person_outline_rounded,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          TextFormField(
-                            key: LoginScreen.passwordFieldKey,
-                            controller: _passwordController,
-                            enabled: !auth.busy,
-                            obscureText: _obscure,
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) => _submit(),
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return s.loginPasswordRequired;
-                              }
-                              return null;
-                            },
-                            decoration: InputDecoration(
-                              labelText: s.loginPasswordLabel,
-                              prefixIcon: const Icon(Icons.lock_outline_rounded),
-                              suffixIcon: IconButton(
-                                tooltip: _obscure
-                                    ? s.loginShowPassword
-                                    : s.loginHidePassword,
-                                onPressed: auth.busy
-                                    ? null
-                                    : () =>
-                                          setState(() => _obscure = !_obscure),
-                                icon: Icon(
-                                  _obscure
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                ),
-                              ),
-                            ),
-                          ),
-                          if (_error != null) ...[
-                            const SizedBox(height: 14),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              width: 48,
+                              height: 48,
                               decoration: BoxDecoration(
-                                color: AppColors.dangerSoft,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppColors.danger.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                ),
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Row(
+                              child: const Icon(
+                                Icons.inventory_2_rounded,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(
-                                    Icons.error_outline_rounded,
-                                    size: 17,
-                                    color: AppColors.danger,
+                                  Text(
+                                    s.appName,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall
+                                        ?.copyWith(
+                                          fontSize: 25,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.textPrimary,
+                                          letterSpacing: -0.4,
+                                        ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _error!,
-                                      key: LoginScreen.errorTextKey,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.danger,
-                                      ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    s.loginSubtitle,
+                                    style: const TextStyle(
+                                      fontSize: 14.5,
+                                      color: AppColors.textMuted,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                           ],
-                          const SizedBox(height: 20),
-                          SizedBox(
-                            height: 44,
-                            child: FilledButton(
-                              key: LoginScreen.submitButtonKey,
-                              onPressed: auth.busy ? null : _submit,
-                              child: auth.busy
-                                  ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : Text(s.loginButton),
+                        ),
+                        const SizedBox(height: 26),
+                        TextFormField(
+                          key: LoginScreen.usernameFieldKey,
+                          controller: _usernameController,
+                          enabled: !auth.busy,
+                          autofocus: true,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            color: AppColors.textPrimary,
+                          ),
+                          textInputAction: TextInputAction.next,
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return s.loginUsernameRequired;
+                            }
+                            return null;
+                          },
+                          decoration: InputDecoration(
+                            labelText: s.loginUsernameLabel,
+                            labelStyle: const TextStyle(fontSize: 15),
+                            hintText: s.loginUsernameHint,
+                            hintStyle: const TextStyle(fontSize: 15),
+                            prefixIcon: const Icon(
+                              Icons.person_outline_rounded,
                             ),
                           ),
-                          const SizedBox(height: 18),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          key: LoginScreen.passwordFieldKey,
+                          controller: _passwordController,
+                          enabled: !auth.busy,
+                          obscureText: _obscure,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            color: AppColors.textPrimary,
+                          ),
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) => _submit(),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return s.loginPasswordRequired;
+                            }
+                            return null;
+                          },
+                          decoration: InputDecoration(
+                            labelText: s.loginPasswordLabel,
+                            labelStyle: const TextStyle(fontSize: 15),
+                            prefixIcon: const Icon(Icons.lock_outline_rounded),
+                            suffixIcon: IconButton(
+                              tooltip: _obscure
+                                  ? s.loginShowPassword
+                                  : s.loginHidePassword,
+                              onPressed: auth.busy
+                                  ? null
+                                  : () => setState(() => _obscure = !_obscure),
+                              icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: 14),
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceMuted,
+                              color: AppColors.dangerSoft,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.border),
+                              border: Border.all(
+                                color: AppColors.danger.withValues(alpha: 0.25),
+                              ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Row(
                               children: [
-                                Text(
-                                  s.loginRolesTitle,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
+                                const Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 18,
+                                  color: AppColors.danger,
                                 ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  s.loginAdminDesc,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  s.loginStaffDesc,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.textSecondary,
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _error!,
+                                    key: LoginScreen.errorTextKey,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      color: AppColors.danger,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ],
-                      ),
+                        const SizedBox(height: 22),
+                        SizedBox(
+                          height: 48,
+                          child: FilledButton(
+                            key: LoginScreen.submitButtonKey,
+                            onPressed: auth.busy ? null : _submit,
+                            child: auth.busy
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    s.loginButton,
+                                    style: const TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Container(
+                          padding: const EdgeInsets.all(13),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceMuted,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.loginRolesTitle,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                s.loginAdminDesc,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.4,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                s.loginStaffDesc,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.4,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -305,8 +320,8 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
           const Positioned(
-            top: 16,
-            right: 16,
+            top: 20,
+            right: 20,
             child: SafeArea(child: LocaleToggleButton()),
           ),
         ],

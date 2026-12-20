@@ -74,7 +74,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   ),
                   FilledButton.icon(
                     onPressed: () => context.go('/inventory'),
-                    icon: const Icon(Icons.swap_vert_rounded, size: 18),
+                    icon: const Icon(Icons.add_rounded, size: 18),
                     label: Text(s.dashboardStockAction),
                   ),
                 ],
@@ -177,6 +177,7 @@ class _StatsGrid extends StatelessWidget {
             value: AppFormatters.number(summary.totalActiveProducts),
             icon: Icons.inventory_2_outlined,
             color: AppColors.primary,
+            iconBgColor: AppColors.primarySoft,
             subtitle: s.statActiveProductsSub,
             onTap: () => context.go('/products'),
           ),
@@ -185,6 +186,7 @@ class _StatsGrid extends StatelessWidget {
             value: AppFormatters.number(summary.totalUnitsInStock),
             icon: Icons.warehouse_outlined,
             color: AppColors.secondary,
+            iconBgColor: AppColors.secondarySoft,
             subtitle: s.statTotalUnitsSub,
             onTap: () => context.go('/inventory'),
           ),
@@ -192,7 +194,8 @@ class _StatsGrid extends StatelessWidget {
             label: s.statInventoryValue,
             value: AppFormatters.currency(summary.inventoryValue),
             icon: Icons.payments_outlined,
-            color: AppColors.info,
+            color: AppColors.skyAccent,
+            iconBgColor: AppColors.skySoft,
             subtitle: s.statInventoryValueSub,
             onTap: () => context.go('/products'),
           ),
@@ -201,7 +204,10 @@ class _StatsGrid extends StatelessWidget {
             value: AppFormatters.number(summary.lowStockProducts),
             icon: Icons.warning_amber_rounded,
             color: AppColors.warning,
+            iconBgColor: AppColors.warningBgTint,
             subtitle: s.statLowStockSub,
+            subtitleBadgeBg: AppColors.warningBgTint,
+            subtitleBadgeColor: AppColors.warningTextDark,
             onTap: () => context.go('/products'),
           ),
           StatCard(
@@ -209,7 +215,10 @@ class _StatsGrid extends StatelessWidget {
             value: AppFormatters.number(summary.outOfStockProducts),
             icon: Icons.error_outline_rounded,
             color: AppColors.danger,
+            iconBgColor: AppColors.dangerBgTint,
             subtitle: s.statOutOfStockSub,
+            subtitleBadgeBg: AppColors.dangerBgTint,
+            subtitleBadgeColor: AppColors.dangerTextDark,
             onTap: () => context.go('/products'),
           ),
         ];
@@ -238,15 +247,15 @@ class _StockAlertBanner extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.warningSoft,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.25)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.warningBorder),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.notifications_active_outlined,
             color: AppColors.warning,
-            size: 22,
+            size: 21,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -262,8 +271,17 @@ class _StockAlertBanner extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          TextButton(
+          const SizedBox(width: 10),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              backgroundColor: AppColors.surface,
+              foregroundColor: AppColors.warning,
+              side: const BorderSide(color: AppColors.warningBorder),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9),
+              ),
+            ),
             onPressed: () => context.go('/products'),
             child: Text(s.viewProducts),
           ),
@@ -286,8 +304,9 @@ class _ErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.dangerSoft,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.danger.withValues(alpha: 0.2)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.22)),
+        boxShadow: AppColors.cardShadowSubtle,
       ),
       child: Row(
         children: [

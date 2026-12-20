@@ -77,6 +77,7 @@ export async function listTransactions(
   const dataResult = await db.query(
     `SELECT t.id, t.product_id, t.type, t.quantity, t.note, t.created_at,
             p.sku AS product_sku, p.name AS product_name,
+            p.image_url AS product_image_url, p.updated_at AS product_updated_at,
             u.full_name AS performed_by_name
      FROM inventory_transactions t
      JOIN products p ON p.id = t.product_id

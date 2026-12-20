@@ -35,14 +35,8 @@ class ProductCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x06000000),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
+            border: Border.all(color: AppColors.borderSubtle),
+            boxShadow: AppColors.cardShadowSubtle,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

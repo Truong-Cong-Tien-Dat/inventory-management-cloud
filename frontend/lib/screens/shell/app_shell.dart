@@ -77,13 +77,6 @@ class _AppShellState extends State<AppShell> {
     return items[_selectedIndex].label;
   }
 
-  String _subtitle(AppStrings s, List<_NavItem> items) {
-    if (widget.location.startsWith('/products/')) {
-      return s.navProductDetailSubtitle;
-    }
-    return items[_selectedIndex].subtitle;
-  }
-
   void _navigate(List<_NavItem> items, int index) {
     final route = items[index].route;
     if (widget.location != route) context.go(route);
@@ -106,6 +99,7 @@ class _AppShellState extends State<AppShell> {
 
   Widget _buildDesktop(AppStrings s, List<_NavItem> items) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: Row(
         children: [
           _Sidebar(
@@ -113,16 +107,16 @@ class _AppShellState extends State<AppShell> {
             selectedIndex: _selectedIndex,
             onSelect: (index) => _navigate(items, index),
           ),
-          const VerticalDivider(width: 1),
+          const VerticalDivider(width: 1, color: AppColors.border),
           Expanded(
-            child: Column(
-              children: [
-                _TopBar(
-                  title: _title(s, items),
-                  subtitle: _subtitle(s, items),
-                ),
-                Expanded(child: widget.child),
-              ],
+            child: ColoredBox(
+              color: AppColors.background,
+              child: Column(
+                children: [
+                  _TopBar(title: _title(s, items)),
+                  Expanded(child: widget.child),
+                ],
+              ),
             ),
           ),
         ],
@@ -132,9 +126,11 @@ class _AppShellState extends State<AppShell> {
 
   Widget _buildTablet(AppStrings s, List<_NavItem> items) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: Row(
         children: [
           NavigationRail(
+            backgroundColor: AppColors.surface,
             selectedIndex: _selectedIndex,
             onDestinationSelected: (index) => _navigate(items, index),
             labelType: NavigationRailLabelType.all,
@@ -152,17 +148,16 @@ class _AppShellState extends State<AppShell> {
                 ),
             ],
           ),
-          const VerticalDivider(width: 1),
+          const VerticalDivider(width: 1, color: AppColors.border),
           Expanded(
-            child: Column(
-              children: [
-                _TopBar(
-                  title: _title(s, items),
-                  subtitle: _subtitle(s, items),
-                  compact: true,
-                ),
-                Expanded(child: widget.child),
-              ],
+            child: ColoredBox(
+              color: AppColors.background,
+              child: Column(
+                children: [
+                  _TopBar(title: _title(s, items), compact: true),
+                  Expanded(child: widget.child),
+                ],
+              ),
             ),
           ),
         ],
@@ -172,9 +167,17 @@ class _AppShellState extends State<AppShell> {
 
   Widget _buildMobile(AppStrings s, List<_NavItem> items) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         leadingWidth: 42,
         titleSpacing: 4,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: ColoredBox(
+            color: AppColors.border,
+            child: SizedBox(height: 1, width: double.infinity),
+          ),
+        ),
         title: Text(
           _title(s, items),
           maxLines: 1,
@@ -192,14 +195,16 @@ class _AppShellState extends State<AppShell> {
         ],
       ),
       drawer: Drawer(
-        width: 286,
+        width: 276,
+        backgroundColor: AppColors.surface,
         child: SafeArea(
           child: Column(
             children: [
               const _Brand(),
+              const Divider(color: AppColors.border, height: 1),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
                   children: [
                     const _NavSectionLabel(),
                     for (var index = 0; index < items.length; index++)
@@ -219,7 +224,10 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
       ),
-      body: widget.child,
+      body: ColoredBox(
+        color: AppColors.background,
+        child: SizedBox.expand(child: widget.child),
+      ),
     );
   }
 }
@@ -254,18 +262,16 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 252,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(right: BorderSide(color: AppColors.border)),
-      ),
+      width: 248,
+      color: AppColors.surface,
       child: SafeArea(
         child: Column(
           children: [
             const _Brand(),
+            const Divider(color: AppColors.border, height: 1),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
                 children: [
                   const _NavSectionLabel(),
                   for (var index = 0; index < items.length; index++)
@@ -292,10 +298,10 @@ class _Brand extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       child: Row(
         children: [
-          const _BrandIcon(size: 44),
+          const _BrandIcon(size: 38),
           const SizedBox(width: 11),
           Expanded(
             child: Column(
@@ -306,11 +312,13 @@ class _Brand extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
+                    color: AppColors.textPrimary,
+                    fontSize: 17.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.25,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text(
                   s.appSubtitle,
                   style: const TextStyle(
@@ -338,24 +346,13 @@ class _BrandIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.primary, AppColors.secondary],
-        ),
-        borderRadius: BorderRadius.circular(size * 0.28),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.24),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(size * 0.26),
       ),
       child: Icon(
         Icons.inventory_2_rounded,
         color: Colors.white,
-        size: size * 0.52,
+        size: size * 0.54,
       ),
     );
   }
@@ -368,7 +365,7 @@ class _NavSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
       child: Text(
         s.navSectionLabel,
         style: const TextStyle(
@@ -396,29 +393,30 @@ class _SidebarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 3),
       child: Material(
         color: selected ? AppColors.primarySoft : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
+          hoverColor: AppColors.surfaceMuted,
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               children: [
                 Icon(
                   selected ? item.selectedIcon : item.icon,
-                  size: 21,
-                  color: selected ? AppColors.primary : AppColors.textSecondary,
+                  size: 20,
+                  color: selected ? AppColors.primary : AppColors.textMuted,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     item.label,
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontSize: 14.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                       color: selected
                           ? AppColors.primary
                           : AppColors.textSecondary,
@@ -452,12 +450,12 @@ class _SidebarFooter extends StatelessWidget {
     final s = AppStrings.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.surfaceMuted,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.border),
         ),
         child: Column(
@@ -466,46 +464,70 @@ class _SidebarFooter extends StatelessWidget {
             if (user != null) ...[
               Row(
                 children: [
-                  Icon(
-                    user.isAdmin
-                        ? Icons.admin_panel_settings_outlined
-                        : Icons.badge_outlined,
-                    size: 15,
-                    color: user.isAdmin ? AppColors.primary : AppColors.success,
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: user.isAdmin
+                          ? AppColors.primarySoft
+                          : AppColors.successSoft,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      user.isAdmin
+                          ? Icons.admin_panel_settings_outlined
+                          : Icons.badge_outlined,
+                      size: 15,
+                      color: user.isAdmin
+                          ? AppColors.primary
+                          : AppColors.success,
+                    ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      s.userDisplayName(user.fullName),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.userDisplayName(user.fullName),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          user.isAdmin ? s.roleFooterAdmin : s.roleFooterStaff,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: user.isAdmin
+                                ? AppColors.primary
+                                : AppColors.success,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 2),
-              Text(
-                user.isAdmin ? s.roleFooterAdmin : s.roleFooterStaff,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: user.isAdmin ? AppColors.primary : AppColors.success,
-                ),
-              ),
-              const Divider(height: 16),
+              const Divider(height: 16, color: AppColors.border),
             ],
             Row(
               children: [
-                const Icon(
-                  Icons.storage_rounded,
-                  size: 14,
-                  color: AppColors.primary,
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: AppColors.success,
+                    shape: BoxShape.circle,
+                  ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 7),
                 Expanded(
                   child: Text(
                     s.liveData,
@@ -514,12 +536,13 @@ class _SidebarFooter extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             const Text(
               'PostgreSQL • REST API',
               style: TextStyle(fontSize: 10, color: AppColors.textMuted),
@@ -532,20 +555,15 @@ class _SidebarFooter extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.title,
-    required this.subtitle,
-    this.compact = false,
-  });
+  const _TopBar({required this.title, this.compact = false});
 
   final String title;
-  final String subtitle;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 78,
+      height: 68,
       padding: EdgeInsets.symmetric(horizontal: compact ? 18 : 28),
       decoration: const BoxDecoration(
         color: AppColors.surface,
@@ -554,35 +572,22 @@ class _TopBar extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontSize: 19),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
           const SizedBox(width: 12),
           const LocaleToggleButton(),
           const SizedBox(width: 8),
           _AdminAuthChip(compact: compact),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           const _ConnectionChip(),
           const SizedBox(width: 4),
           const _RefreshButton(),
@@ -608,7 +613,7 @@ class _RefreshButton extends StatelessWidget {
           : null,
       visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
       onPressed: () => context.read<GlobalRefreshController>().refresh(),
-      icon: Icon(Icons.refresh_rounded, size: compact ? 19 : 20),
+      icon: Icon(Icons.refresh_rounded, size: compact ? 19 : 19),
     );
   }
 }
@@ -642,14 +647,20 @@ class _AdminAuthChip extends StatelessWidget {
           children: [
             Container(
               key: const Key('shell-user-role-badge'),
+              height: mobile ? null : 36,
+              alignment: mobile ? null : Alignment.center,
               padding: EdgeInsets.symmetric(
-                horizontal: mobile ? 6 : (compact ? 8 : 10),
-                vertical: 5,
+                horizontal: mobile ? 6 : (compact ? 10 : 12),
+                vertical: mobile ? 5 : 0,
               ),
               decoration: BoxDecoration(
-                color: roleColor.withValues(alpha: 0.1),
+                color: isAdmin ? AppColors.primarySoft : AppColors.successSoft,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: roleColor.withValues(alpha: 0.28)),
+                border: Border.all(
+                  color: isAdmin
+                      ? AppColors.primarySoftStrong
+                      : roleColor.withValues(alpha: 0.25),
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -658,27 +669,27 @@ class _AdminAuthChip extends StatelessWidget {
                     isAdmin
                         ? Icons.admin_panel_settings_outlined
                         : Icons.badge_outlined,
-                    size: mobile ? 13 : 14,
+                    size: mobile ? 13 : 16,
                     color: roleColor,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Text(
                     roleLabel,
                     style: TextStyle(
-                      fontSize: mobile ? 10.5 : 11,
-                      fontWeight: FontWeight.w700,
+                      fontSize: mobile ? 10.5 : 13.5,
+                      fontWeight: FontWeight.w600,
                       color: roleColor,
                     ),
                   ),
                 ],
               ),
             ),
-            SizedBox(width: mobile ? 4 : 6),
+            SizedBox(width: mobile ? 4 : 8),
             Tooltip(
               message: s.logoutTooltip(user.username),
               child: InkWell(
                 key: const Key('shell-logout-button'),
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(8),
                 onTap: auth.busy
                     ? null
                     : () async {
@@ -686,31 +697,31 @@ class _AdminAuthChip extends StatelessWidget {
                         await auth.logout();
                       },
                 child: Container(
+                  height: mobile ? null : 36,
+                  alignment: mobile ? null : Alignment.center,
                   padding: EdgeInsets.symmetric(
-                    horizontal: mobile ? 6 : (compact ? 8 : 10),
-                    vertical: 5,
+                    horizontal: mobile ? 6 : (compact ? 10 : 12),
+                    vertical: mobile ? 5 : 0,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.danger.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: AppColors.danger.withValues(alpha: 0.28),
-                    ),
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.logout_rounded,
-                        size: mobile ? 13 : 14,
+                        size: mobile ? 13 : 16,
                         color: AppColors.danger,
                       ),
-                      const SizedBox(width: 3),
+                      const SizedBox(width: 5),
                       Text(
                         mobile ? s.logoutCompact : s.logout,
                         style: TextStyle(
-                          fontSize: mobile ? 10.5 : 11,
-                          fontWeight: FontWeight.w700,
+                          fontSize: mobile ? 10.5 : 13.5,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.danger,
                         ),
                       ),
@@ -766,14 +777,16 @@ class _ConnectionChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             onTap: health.checking ? null : health.check,
             child: Container(
+              height: iconOnly ? null : 36,
+              alignment: iconOnly ? null : Alignment.center,
               padding: EdgeInsets.symmetric(
-                horizontal: iconOnly ? 6 : (compact ? 8 : 10),
-                vertical: 6,
+                horizontal: iconOnly ? 6 : (compact ? 10 : 12),
+                vertical: iconOnly ? 6 : 0,
               ),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: color.withValues(alpha: 0.18)),
+                border: Border.all(color: color.withValues(alpha: 0.2)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -787,11 +800,11 @@ class _ConnectionChip extends StatelessWidget {
                     ),
                   ),
                   if (!iconOnly) ...[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 7),
                     Text(
                       compact ? shortLabel : label,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                         color: color,
                       ),

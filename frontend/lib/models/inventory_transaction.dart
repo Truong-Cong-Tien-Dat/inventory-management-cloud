@@ -7,6 +7,7 @@ class InventoryTransaction {
     required this.productId,
     required this.productSku,
     required this.productName,
+    this.productImageUrl,
     required this.type,
     required this.quantity,
     required this.note,
@@ -17,6 +18,7 @@ class InventoryTransaction {
   final int productId;
   final String productSku;
   final String productName;
+  final String? productImageUrl;
   final TransactionType type;
   final int quantity;
   final String? note;
@@ -28,6 +30,7 @@ class InventoryTransaction {
       productId: asInt(json['productId']),
       productSku: asString(json['productSku']),
       productName: asString(json['productName']),
+      productImageUrl: asNullableString(json['productImageUrl']),
       type: TransactionType.fromApi(json['type'] as String?),
       quantity: asInt(json['quantity']),
       note: asNullableString(json['note']),

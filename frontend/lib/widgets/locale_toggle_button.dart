@@ -35,10 +35,12 @@ class LocaleToggleButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           onTap: localeProvider.toggleLocale,
           child: Container(
+            height: compact ? 30 : 36,
             padding: EdgeInsets.symmetric(
-              horizontal: compact ? 6 : 4,
-              vertical: compact ? 5 : 3,
+              horizontal: compact ? 8 : 4,
+              vertical: compact ? 0 : 3,
             ),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: AppColors.surfaceMuted,
               borderRadius: BorderRadius.circular(999),
@@ -77,7 +79,9 @@ class _LangSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      height: 28,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 11),
       decoration: BoxDecoration(
         color: active ? AppColors.primary : Colors.transparent,
         borderRadius: BorderRadius.circular(999),
@@ -85,8 +89,8 @@ class _LangSegment extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
           color: active ? Colors.white : AppColors.textSecondary,
           height: 1.1,
         ),

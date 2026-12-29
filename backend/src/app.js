@@ -39,6 +39,7 @@ function buildCspDirectives() {
     fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
     connectSrc: [
       "'self'",
+      'blob:',
       'https://www.gstatic.com',
       'https://fonts.gstatic.com',
       'https://res.cloudinary.com',
